@@ -202,7 +202,7 @@
   // from assets/characters/characters.js (tools/make-characters.py); other
   // speakers get a name tag only. Every line is also logged to the feed.
   const CHARACTERS = window.CHARACTERS || {};
-  const SPEAKERS = { theo: "THEO REYES", argus: "ARGUS" };
+  const SPEAKERS = { argus: "ARGUS" };
   Object.values(CHARACTERS).forEach(c => Object.values(c.moods).forEach(src => { new Image().src = src; }));
   function speakerTag(who) {
     return (CHARACTERS[who] && CHARACTERS[who].tag) || SPEAKERS[who] || String(who).toUpperCase();
@@ -287,6 +287,16 @@
       }
     });
   }
+  // a character with a portrait who speaks without being in the cast walks on
+  // into an empty side (if there is one)
+  function walkOn(who) {
+    if (!who || !CHARACTERS[who] || slots.left.who === who || slots.right.who === who) return;
+    const side = !slots.left.who ? "left" : !slots.right.who ? "right" : null;
+    if (!side) return;
+    const s = slots[side];
+    s.who = who; s.mood = CHARACTERS[who].mood; s.img.src = CHARACTERS[who].moods[s.mood];
+    s.el.classList.add("on");
+  }
   function speakerSide(who) { return slots.right.who === who ? "right" : "left"; }
 
   function renderDialogue(beat) {
@@ -349,6 +359,7 @@
       if (i >= beats.length) { player = null; return done(); }
       const b = beats[i++];
       logBeat(b);
+      walkOn(b.who);
       setSpeaker(b.who, b.mood);
       renderDialogue(b);
       waitContinue(next, true);

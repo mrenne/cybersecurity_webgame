@@ -18,5 +18,14 @@ window.CHARACTERS = {
       "grin": "assets/characters/dana_grin.png",
       "worried": "assets/characters/dana_worried.png"
     }
+  },
+  "theo": {
+    "name": "Theo Reyes",
+    "tag": "THEO REYES",
+    "mood": "smile",
+    "moods": {
+      "smile": "assets/characters/theo_smile.png",
+      "neutral": "assets/characters/theo_neutral.png"
+    }
   }
 };

@@ -169,6 +169,73 @@
         ]
       },
       "tag": "DANA CHEN"
+    },
+    {
+      "id": "theo",
+      "name": "Theo Reyes",
+      "tag": "THEO REYES",
+      "notes": "Sysadmin who runs the badge and access-control systems, 40s. Quiet, polite, easy to overlook. Charcoal cardigan over a pale shirt, glasses.",
+      "parts": [
+        {
+          "name": "Body 1",
+          "color": "Skin 4"
+        },
+        {
+          "name": "Face 2",
+          "color": "Skin 4"
+        },
+        {
+          "name": "Nose 3",
+          "color": "Skin 4"
+        },
+        {
+          "name": "Hair 13",
+          "color": "Hair Brown"
+        },
+        {
+          "name": "Eyes 3",
+          "color": "Eyes Brown"
+        },
+        {
+          "name": "Eyebrows 1",
+          "color": "Hair Brown"
+        },
+        {
+          "name": "Lips 5"
+        },
+        {
+          "name": "Inner Shirt 1",
+          "color": "Clothing Black"
+        },
+        {
+          "name": "Cardigan 1",
+          "color": "Clothing White"
+        },
+        {
+          "name": "Jeans 1",
+          "color": "Clothing Blue"
+        },
+        {
+          "name": "Shoes 1",
+          "color": "Clothing White"
+        },
+        {
+          "name": "Glasses 1",
+          "color": "Clothing White"
+        }
+      ],
+      "expressions": {
+        "smile": [],
+        "neutral": [
+          {
+            "name": "Lips 10"
+          },
+          {
+            "name": "Eyes 4",
+            "color": "Eyes Brown"
+          }
+        ]
+      }
     }
   ],
   "colorNote": "In the creator, 'Clothing Black' is actually light (#EFF1F2) and 'Clothing White' is dark gray (#616161).",
