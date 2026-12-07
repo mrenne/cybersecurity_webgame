@@ -89,7 +89,7 @@ can play each act as they reach that unit during the year.
 - `assets/characters/` — character portraits shown beside the terminal,
   built from the recipes in `characters/cast.json` by
   `python tools/make-characters.py <path-to-2d-character-creator>`
-- `assets/map/map-data.js` — Port Calder coastlines and rivers for the in-game
+- `assets/map/map-data.js` — Port Calder coastlines, rivers and streets for the in-game
   map (`map` command or the sidebar), traced by `python tools/make-map.py`
   from the land/water sample in `map/calder-bay.fmg.json`
 - `missions.js` — field-manual entries and the training simulations

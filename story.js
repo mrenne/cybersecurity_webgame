@@ -225,7 +225,7 @@ const PLACES = {
 };
 const MAP_LABELS = [
   { text: "CALDER BAY", x: 196, y: 166, water: true },
-  { text: "PORT CALDER", x: 66, y: 192 },
+  { text: "PORT CALDER", x: 92, y: 187 },
   { text: "EAST SHORE", x: 292, y: 178 },
   { text: "NORTH POINT", x: 226, y: 30 }
 ];

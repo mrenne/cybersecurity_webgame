@@ -20,6 +20,27 @@ OUT = ROOT / "assets" / "map" / "map-data.js"
 PAD = 8          # border carried past the map edge so every land shape closes off-screen
 BLUR = 1.6       # smoothing before tracing (map pixels)
 
+# ---- street layer (map units, 320 x 240) ----
+# Grids are rotated lattices clipped to land; outskirts thin out. A district's
+# grid is anchored on (x, y): put that on a story place (PLACES in story.js)
+# and its named streets run right past it.
+DISTRICTS = [
+    {"name": "downtown",    "x": 120, "y": 138, "r": 30, "step": 4.0, "angle": 14},   # NCDF Field Office
+    {"name": "elm heights", "x": 60,  "y": 165, "r": 28, "step": 4.8, "angle": -6},   # your apartment
+    {"name": "northside",   "x": 62,  "y": 64,  "r": 24, "step": 5.5, "angle": 8},
+    {"name": "east shore",  "x": 265, "y": 136, "r": 26, "step": 6.5, "angle": 28},   # treatment plant
+    {"name": "bayview",     "x": 205, "y": 214, "r": 22, "step": 5.5, "angle": -10},
+    {"name": "north point", "x": 226, "y": 40,  "r": 18, "step": 5.0, "angle": 4},
+]
+# Named streets follow a grid line: "row" k runs along i, "col" k along j.
+# They are drawn heavier, labelled, and also shown on the mini-map.
+NAMED = [
+    {"name": "HARBOR AVE",     "district": "downtown",    "axis": "col", "k": 0, "len": 9},   # past the office
+    {"name": "WHARF ST",       "district": "downtown",    "axis": "row", "k": 5, "len": 9},   # past the café
+    {"name": "ELM ST",         "district": "elm heights", "axis": "row", "k": 0, "len": 8},   # past your apartment
+    {"name": "INDUSTRIAL WAY", "district": "east shore",  "axis": "row", "k": 0, "len": 5},   # past the plant
+]
+
 
 def load():
     d = json.loads(SRC.read_text(encoding="utf8"))
@@ -101,6 +122,100 @@ def trace(field, level=128):
     return loops
 
 
+def sampler(field):
+    """Bilinear lookup into the blurred land field, in map units (0..255)."""
+    v = field.load()
+    w, h = field.size
+    def at(x, y):
+        x, y = x + PAD, y + PAD
+        if not (0 <= x < w - 1 and 0 <= y < h - 1):
+            return 0
+        x0, y0 = int(x), int(y)
+        fx, fy = x - x0, y - y0
+        a = v[x0, y0] * (1 - fx) + v[x0 + 1, y0] * fx
+        b = v[x0, y0 + 1] * (1 - fx) + v[x0 + 1, y0 + 1] * fx
+        return a * (1 - fy) + b * fy
+    return at
+
+
+INLAND = 165     # field level a street must stay above (keeps roads off the waterline)
+
+
+def on_land(at, a, b, n=6):
+    return all(at(a[0] + (b[0] - a[0]) * t / n, a[1] + (b[1] - a[1]) * t / n) >= INLAND for t in range(n + 1))
+
+
+def hash01(*k):
+    h = 2166136261
+    for c in repr(k).encode():
+        h = (h ^ c) * 16777619 & 0xFFFFFFFF
+    return h / 0xFFFFFFFF
+
+
+def grid_streets(at, d):
+    """Rotated street grid for a district; returns 'M..L..' runs."""
+    import math
+    ang = math.radians(d["angle"])
+    ca, sa, st = math.cos(ang), math.sin(ang), d["step"]
+    n = int(d["r"] / st) + 2
+    node = lambda i, j: (d["x"] + (i * ca - j * sa) * st, d["y"] + (i * sa + j * ca) * st)
+    def keep(a, b, *k):
+        mx, my = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2
+        q = math.hypot(mx - d["x"], my - d["y"]) / d["r"]
+        # ragged edge: full grid in the middle, thinning to nothing past r
+        if q > 1.2 or hash01(d["name"], *k) < (q - 0.7) * 1.8:
+            return False
+        return on_land(at, a, b)
+    f = lambda v: f"{v:.1f}".rstrip("0").rstrip(".")
+    out = []
+    for horiz in (True, False):
+        for j in range(-n, n + 1):
+            run = []
+            for i in range(-n, n + 1):
+                a = node(i, j) if horiz else node(j, i)
+                b = node(i + 1, j) if horiz else node(j, i + 1)
+                if keep(a, b, horiz, i, j):
+                    if not run:
+                        run = [a]
+                    run.append(b)
+                else:
+                    if len(run) > 1:
+                        out.append(run)
+                    run = []
+            if len(run) > 1:
+                out.append(run)
+    return "".join("M" + " L".join(f"{f(x)} {f(y)}" for x, y in r) for r in out)
+
+
+def named_street(at, s):
+    """A named street along one grid line, clipped to land; open paths, left to right."""
+    import math
+    d = next(x for x in DISTRICTS if x["name"] == s["district"])
+    ang = math.radians(d["angle"])
+    ca, sa, st = math.cos(ang), math.sin(ang), d["step"]
+    node = lambda i, j: (d["x"] + (i * ca - j * sa) * st, d["y"] + (i * sa + j * ca) * st)
+    k, n = s["k"], s["len"]
+    line = [node(t, k) if s["axis"] == "row" else node(k, t) for t in range(-n, n + 1)]
+    runs, run = [], []
+    for a, b in zip(line, line[1:]):
+        if on_land(at, a, b):
+            run = run or [a]
+            run.append(b)
+        else:
+            if len(run) > 2:
+                runs.append(run)
+            run = []
+    if len(run) > 2:
+        runs.append(run)
+    f = lambda v: f"{v:.1f}".rstrip("0").rstrip(".")
+    out = []
+    for r in runs:
+        if r[0][0] > r[-1][0]:
+            r = r[::-1]
+        out.append(f"M{f(r[0][0])} {f(r[0][1])}L{f(r[-1][0])} {f(r[-1][1])}")
+    return out
+
+
 def rdp(pts, eps):
     if len(pts) < 3:
         return pts
@@ -164,16 +279,24 @@ def main():
         p = r["pts"]
         pts = [(p[i] - crop["x"], p[i + 1] - crop["y"]) for i in range(0, len(p), 2)]
         rivers.append({"w": r["w"], "d": smooth_path(pts, closed=False)})
+    at = sampler(field)
+    streets = "".join(grid_streets(at, dd) for dd in DISTRICTS)
+    named = []
+    for sdef in NAMED:
+        for piece in named_street(at, sdef):
+            if piece:
+                named.append({"name": sdef["name"], "d": piece})
     OUT.parent.mkdir(parents=True, exist_ok=True)
     data = {
         "width": crop["width"], "height": crop["height"],
         "land": land, "holes": water, "rivers": rivers,
+        "streets": streets, "named": named,
         "credit": "Geography from Azgaar's Fantasy Map Generator (MIT)",
     }
     OUT.write_text("// Generated by tools/make-map.py from map/calder-bay.fmg.json. Do not edit by hand.\n"
                    "window.MAP_GEO = " + json.dumps(data) + ";\n", encoding="utf8")
     print("wrote", OUT.relative_to(ROOT), f"({len(land)} land shapes, {len(water)} holes, {len(rivers)} rivers,"
-          f" {OUT.stat().st_size // 1024} KB)")
+          f" {len(named)} named streets, {OUT.stat().st_size // 1024} KB)")
 
 
 if __name__ == "__main__":

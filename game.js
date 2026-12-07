@@ -394,6 +394,24 @@
     GEO.rivers.forEach(r => {
       s += '<path class="m-river" d="' + r.d + '" stroke-width="' + (0.5 + r.w * 6).toFixed(2) + '"/>';
     });
+    // streets: the full map shows every block, the mini-map only the main roads
+    if (full && GEO.streets) s += '<path class="m-street" d="' + GEO.streets + '"/>';
+    (GEO.named || []).forEach((st, i) => {
+      s += '<path class="m-road"' + (full ? ' id="road-' + i + '"' : "") + ' d="' + st.d + '"/>';
+    });
+    if (full) (GEO.named || []).forEach((st, i) => {
+      s += '<text class="m-roadname" dy="-1.2"><textPath href="#road-' + i + '" startOffset="28%" text-anchor="middle">' +
+        esc(st.name) + "</textPath></text>";
+    });
+    // streets: the full map shows every block, the mini-map only the main roads
+    if (full && GEO.streets) s += '<path class="m-street" d="' + GEO.streets + '"/>';
+    (GEO.named || []).forEach((st, i) => {
+      s += '<path class="m-road" id="' + (full ? "road-" + i : "") + '" d="' + st.d + '"/>';
+    });
+    if (full) (GEO.named || []).forEach((st, i) => {
+      s += '<text class="m-roadname" dy="-1.2"><textPath href="#road-' + i + '" startOffset="28%" text-anchor="middle">' +
+        esc(st.name) + "</textPath></text>";
+    });
     if (full) MAP_TEXT.forEach(l => {
       s += '<text class="m-label' + (l.water ? " water" : "") + '" x="' + l.x + '" y="' + l.y + '">' + esc(l.text) + "</text>";
     });
@@ -429,6 +447,9 @@
       '<div class="map-head">' +
         '<h2 id="map-title">' + icon("Map") + "<span>PORT CALDER · FIELD MAP</span></h2>" +
         '<span class="map-storm">' + icon("WeatherThunderstorm") + "<span></span></span>" +
+        '<span class="map-views" role="group" aria-label="Map view">' +
+          '<button type="button" data-view="city">CITY</button><button type="button" data-view="region">REGION</button>' +
+        "</span>" +
         '<button type="button" class="map-close" aria-label="Close map">ESC</button>' +
       "</div>" +
       '<div class="map-body"><div class="map-art"></div>' +
@@ -440,14 +461,31 @@
   document.body.appendChild(mapEl);
   mapEl.addEventListener("click", (e) => { if (e.target === mapEl) closeMap(); });
   mapEl.querySelector(".map-close").addEventListener("click", closeMap);
+  mapEl.querySelectorAll(".map-views button").forEach(b => b.addEventListener("click", () => setMapView(b.dataset.view)));
   document.addEventListener("keydown", (e) => {
-    if (!mapEl.hidden && (e.key === "Escape" || (e.key === "Enter" && e.target !== inputEl))) { e.preventDefault(); closeMap(); }
+    if (mapEl.hidden) return;
+    // Enter on a button presses it; anywhere else Enter (like Esc) closes the map
+    if (e.key === "Escape" || (e.key === "Enter" && e.target !== inputEl && e.target.tagName !== "BUTTON")) { e.preventDefault(); closeMap(); }
   });
+
+  // CITY zooms to the west shore, where the streets are; REGION shows the whole bay
+  const CITY_VIEW = [26, 104, 136, 102];
+  let mapView = "city";
+  function setMapView(v) {
+    mapView = v;
+    const svg = mapEl.querySelector(".map-art svg");
+    if (svg) {
+      svg.setAttribute("viewBox", (v === "city" ? CITY_VIEW : [0, 0, GEO.width, GEO.height]).join(" "));
+      svg.classList.toggle("zoomed", v === "city");
+    }
+    mapEl.querySelectorAll(".map-views button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.view === v)));
+  }
 
   function mapOpen() { return !mapEl.hidden; }
   function openMap() {
     if (!GEO) return plain("map: map data not found (assets/map/map-data.js).", "err");
     mapEl.querySelector(".map-art").innerHTML = mapSvg(true);
+    setMapView(mapView);
     const storm = stormText();
     const st = mapEl.querySelector(".map-storm");
     st.hidden = !storm;

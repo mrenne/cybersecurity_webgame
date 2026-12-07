@@ -554,6 +554,10 @@ aside {
 .m-land { fill: #434343; stroke: rgba(246, 246, 246, .45); stroke-width: .5; }
 .mini .m-land { stroke-width: .8; }
 .m-river { fill: none; stroke: #2f2f2f; stroke-linecap: round; stroke-linejoin: round; }
+.m-street { fill: none; stroke: rgba(246, 246, 246, .17); stroke-width: .35; stroke-linecap: round; stroke-linejoin: round; }
+.m-road { fill: none; stroke: rgba(246, 246, 246, .3); stroke-width: .8; stroke-linecap: round; }
+.mini .m-road { stroke: rgba(246, 246, 246, .22); stroke-width: 1.4; }
+.m-roadname { font-family: var(--sans); font-size: 3.2px; letter-spacing: .9px; fill: var(--text-3); font-weight: 600; }
 .m-label { font-family: var(--sans); font-size: 5px; letter-spacing: 1.6px; fill: var(--text-4); text-anchor: middle; font-weight: 600; }
 .m-label.water { fill: #4c4c4c; font-size: 6.5px; letter-spacing: 3px; }
 .m-dot { fill: var(--text-2); stroke: #262626; stroke-width: .8; }
@@ -612,3 +616,26 @@ aside {
   .map-svg.full .m-pname { font-size: 9px; stroke-width: 2.4px; }
   .map-svg.full .m-label { font-size: 7px; }
 }
+
+/* map views: CITY (zoomed to the west shore) and REGION (the whole bay) */
+.map-views { display: inline-flex; margin-left: auto; border: 1px solid var(--ring); border-radius: 999px; overflow: hidden; }
+.map-views button {
+  background: none; border: 0; color: var(--text-3); cursor: pointer;
+  font: 600 10.5px var(--sans); letter-spacing: 2px; padding: 5px 12px;
+}
+.map-views button[aria-pressed="true"] { background: rgba(246, 246, 246, .12); color: var(--text); }
+.map-views button:focus-visible { outline: 1px solid var(--ring-strong); outline-offset: -1px; }
+.map-views + .map-close { margin-left: 0; }
+.map-svg.full:not(.zoomed) .m-roadname { display: none; }
+.map-svg.zoomed .m-land { stroke-width: .3; }
+.map-svg.zoomed .m-street { stroke-width: .22; }
+.map-svg.zoomed .m-road { stroke-width: .55; }
+.map-svg.zoomed .m-dot { r: 1.3px; stroke-width: .4; }
+.map-svg.zoomed .m-pulse { r: 2px; stroke-width: .4; }
+.map-svg.zoomed .m-pname { font-size: 2.8px; stroke-width: .9px; }
+.map-svg.zoomed .m-label { font-size: 3px; letter-spacing: 1px; }
+.map-svg.zoomed .m-label.water { font-size: 4px; letter-spacing: 2px; }
+.map-svg.zoomed .m-roadname { font-size: 2.1px; letter-spacing: .5px; }
+.map-svg.zoomed .m-grid { stroke-width: .15; }
+.m-label, .m-roadname { paint-order: stroke; stroke: #434343; stroke-width: .8px; stroke-linejoin: round; }
+.m-label.water { stroke: #262626; }
