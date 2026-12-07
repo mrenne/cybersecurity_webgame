@@ -7,6 +7,10 @@
   "use strict";
 
   const outputEl = document.getElementById("output");
+  // where new output goes (normally the feed; the boot sequence and
+  // title screen collect their lines in their own containers)
+  let sinkEl = null;
+  function sink() { return sinkEl || outputEl; }
   const inputEl = document.getElementById("cmd");
   const promptEl = document.getElementById("prompt");
   const termEl = document.getElementById("terminal");
@@ -97,7 +101,7 @@
     const div = document.createElement("div");
     div.className = "line" + (cls ? " " + cls : "");
     div.innerHTML = text === "" ? "&nbsp;" : text;
-    outputEl.appendChild(div);
+    sink().appendChild(div);
     scrollDown();
     return div;
   }
@@ -123,7 +127,7 @@
       lab.innerHTML = (ic ? icon(ic) : "") + "<span>" + esc(fmt(label)) + "</span>";
       wrap.appendChild(lab);
     }
-    outputEl.appendChild(wrap);
+    sink().appendChild(wrap);
     return wrap;
   }
 
@@ -141,13 +145,20 @@
 
   // narrative prose: ">> " lines are messages (texts, chat, terminal),
   // *word* is emphasis
+  // A line may start with a speaker tag: "@dana ..." or "@vale:stern ...".
+  function parseTagged(t) {
+    const m = /^@([a-z]+)(?::([a-z]+))?\s+/.exec(t);
+    return m ? { who: m[1], mood: m[2] || null, text: t.slice(m[0].length) } : { who: null, mood: null, text: t };
+  }
   function proseLine(t) {
     const d = document.createElement("div");
     if (t === "") { d.className = "line gap"; d.innerHTML = "&nbsp;"; return d; }
-    let cls = "prose", s = fmt(t);
+    const tagged = parseTagged(t);
+    let cls = "prose", s = fmt(tagged.text);
     if (s.startsWith(">> ")) { cls = "msg"; s = s.slice(3); }
     d.className = "line " + cls;
-    d.innerHTML = esc(s).replace(/\*([^*]+)\*/g, "<em>$1</em>");
+    d.innerHTML = (tagged.who ? '<span class="spk">' + esc(speakerTag(tagged.who)) + "</span>" : "") +
+      esc(s).replace(/\*([^*]+)\*/g, "<em>$1</em>");
     return d;
   }
   function prose(arr, label, cls, iconName) {
@@ -180,6 +191,169 @@
         setTimeout(tick, s ? 320 : 120);
       }
     })();
+  }
+
+  // ---------------- character stage ----------------
+  // Visual-novel layer over the terminal. A scene or choice opts in with
+  //   cast: { left: "vale", right: "dana" }
+  // Its lines then play one paragraph per Enter in a dialogue box, with the
+  // speaker lit and everyone else dimmed. A task can use `cast` for its
+  // onComplete lines. Untagged lines are narration. Portraits and names come
+  // from assets/characters/characters.js (tools/make-characters.py); other
+  // speakers get a name tag only. Every line is also logged to the feed.
+  const CHARACTERS = window.CHARACTERS || {};
+  const SPEAKERS = { theo: "THEO REYES", argus: "ARGUS" };
+  Object.values(CHARACTERS).forEach(c => Object.values(c.moods).forEach(src => { new Image().src = src; }));
+  function speakerTag(who) {
+    return (CHARACTERS[who] && CHARACTERS[who].tag) || SPEAKERS[who] || String(who).toUpperCase();
+  }
+  function hasPortraits(cast) { return !!cast && Object.values(cast).some(id => CHARACTERS[id]); }
+
+  const wrapEl = document.getElementById("terminal-wrap");
+  const stageEl = document.createElement("div");
+  stageEl.className = "stage";
+  stageEl.setAttribute("aria-hidden", "true");
+  const dlgEl = document.createElement("div");
+  dlgEl.className = "dialogue";
+  dlgEl.setAttribute("aria-live", "polite");
+  wrapEl.appendChild(stageEl);
+  wrapEl.appendChild(dlgEl);
+  const slots = {};
+  ["left", "right"].forEach(side => {
+    const el = document.createElement("div");
+    el.className = "sprite " + side;
+    const img = document.createElement("img");
+    img.alt = "";
+    el.appendChild(img);
+    stageEl.appendChild(el);
+    slots[side] = { el, img, who: null, mood: null };
+  });
+  dlgEl.addEventListener("click", (e) => {
+    if (state.mode === "continue" && state.pending && !e.target.closest(".choice-opt")) doContinue();
+    inputEl.focus();
+  });
+  let player = null;   // the line player currently using the stage
+
+  function staged() { return wrapEl.classList.contains("staged"); }
+  // keep the stage just above the input line and the feed clear of the dialogue box
+  function placeStage() {
+    if (!staged()) return;
+    const inp = document.getElementById("inputline");
+    const above = wrapEl.clientHeight - inp.offsetTop;
+    stageEl.style.bottom = above + "px";
+    dlgEl.style.bottom = (above + 10) + "px";
+    termEl.style.paddingBottom = (dlgEl.offsetHeight + 28) + "px";
+    scrollDown();
+  }
+  window.addEventListener("resize", placeStage);
+
+  function setCast(cast) {
+    ["left", "right"].forEach(side => {
+      const s = slots[side], id = cast[side];
+      if (id && CHARACTERS[id]) {
+        // each new step starts everyone on their default face
+        if (s.who !== id || s.mood !== CHARACTERS[id].mood) {
+          s.who = id; s.mood = CHARACTERS[id].mood; s.img.src = CHARACTERS[id].moods[s.mood];
+        }
+        s.el.classList.add("on");
+      } else {
+        s.who = null;
+        s.el.classList.remove("on", "speaking");
+      }
+    });
+    wrapEl.classList.add("staged");
+  }
+  function hideStage() {
+    player = null;
+    if (!staged()) return;
+    wrapEl.classList.remove("staged");
+    ["left", "right"].forEach(side => {
+      slots[side].el.classList.remove("on", "speaking");
+      slots[side].who = null;
+    });
+    dlgEl.innerHTML = "";
+    dlgEl.className = "dialogue";
+    termEl.style.paddingBottom = "";
+    scrollDown();
+  }
+  function setSpeaker(who, mood) {
+    ["left", "right"].forEach(side => {
+      const s = slots[side];
+      const speaking = !!who && s.who === who;
+      s.el.classList.toggle("speaking", speaking);
+      if (speaking && mood && CHARACTERS[who].moods[mood] && mood !== s.mood) {
+        s.mood = mood;
+        s.img.src = CHARACTERS[who].moods[mood];
+      }
+    });
+  }
+  function speakerSide(who) { return slots.right.who === who ? "right" : "left"; }
+
+  function renderDialogue(beat) {
+    dlgEl.innerHTML = "";
+    dlgEl.className = "dialogue panel show" + (beat.who && speakerSide(beat.who) === "right" ? " right-speaker" : "") +
+      (beat.note ? " note-beat" : beat.who ? "" : " narration");
+    if (beat.who) {
+      const tag = document.createElement("div");
+      tag.className = "nametag";
+      tag.textContent = speakerTag(beat.who);
+      dlgEl.appendChild(tag);
+    }
+    let body;
+    if (beat.note) {
+      body = document.createElement("div");
+      body.className = "line note";
+      body.innerHTML = icon("Exclamation") + "<span>" + esc(fmt(beat.note)) + "</span>";
+    } else {
+      body = proseLine(beat.text);
+      const spk = body.querySelector(".spk");
+      if (spk) spk.remove();
+    }
+    body.classList.add("say");
+    dlgEl.appendChild(body);
+    const nx = document.createElement("div");
+    nx.className = "dlg-next";
+    nx.innerHTML = "ENTER " + icon("Right01");
+    dlgEl.appendChild(nx);
+    placeStage();
+  }
+
+  // Play lines on the stage, one paragraph per Enter; then call done().
+  // opts: { cast, label, icon, cls, note }
+  function playLines(arr, opts, done) {
+    setCast(opts.cast);
+    setSpeaker(null);
+    const log = makeBlock("scene " + (opts.cls || ""), opts.label, opts.icon);
+    const beats = arr.filter(t => t !== "").map(t => {
+      const b = parseTagged(t);
+      b.raw = t;
+      return b;
+    });
+    if (opts.note) beats.push({ note: opts.note });
+    let i = 0;
+    const me = {
+      // skip ahead (a command was typed): log the rest and finish
+      flush() {
+        while (i < beats.length) logBeat(beats[i++]);
+        player = null;
+        state.pending = done;
+      }
+    };
+    player = me;
+    function logBeat(b) {
+      if (b.note) line(icon("Exclamation") + "<span>" + esc(fmt(b.note)) + "</span>", "note");
+      else log.appendChild(proseLine(b.raw));
+    }
+    function next() {
+      if (player !== me) return;
+      if (i >= beats.length) { player = null; return done(); }
+      const b = beats[i++];
+      logBeat(b);
+      setSpeaker(b.who, b.mood);
+      renderDialogue(b);
+      waitContinue(next, true);
+    }
+    next();
   }
 
   function echoCommand(cmdText) {
@@ -798,6 +972,7 @@
 
   function startMission(idx) {
     const m = MISSIONS[idx];
+    hideStage();
     state.missionIdx = idx;
     state.stepIdx = -1;
     state.missionActive = true;
@@ -865,6 +1040,7 @@
   }
 
   function presentStep(step) {
+    if (!((step.type === "scene" || step.type === "choice") && hasPortraits(step.cast) && step.style !== "transmission")) hideStage();
     if (step.type === "scene") return presentScene(step);
     if (step.type === "choice") return presentChoice(step);
     showObjective();
@@ -883,15 +1059,22 @@
       typeLines(wrap, text.map(fmt), () => waitContinue(nextStep));
       return;
     }
+    if (hasPortraits(step.cast)) {
+      playLines(text, { cast: step.cast, label: step.label, icon: step.icon, cls: step.style }, nextStep);
+      return;
+    }
     prose(text, step.label, step.style, step.icon);
     waitContinue(nextStep);
   }
 
-  function waitContinue(cb) {
+  // quiet: the dialogue box shows its own "Enter" cue, so add no feed line
+  function waitContinue(cb, quiet) {
     state.mode = "continue";
     state.pending = cb;
-    const c = line('<span class="continue-link" role="button" tabindex="0">CONTINUE ' + icon("Right01") + '</span> <span class="p-dim">press Enter</span>', "continue-line");
-    c.querySelector(".continue-link").addEventListener("click", () => { if (state.pending === cb) doContinue(); });
+    if (!quiet) {
+      const c = line('<span class="continue-link" role="button" tabindex="0">CONTINUE ' + icon("Right01") + '</span> <span class="p-dim">press Enter</span>', "continue-line");
+      c.querySelector(".continue-link").addEventListener("click", () => { if (state.pending === cb) doContinue(); });
+    }
     refreshPrompt();
   }
   function doContinue() {
@@ -919,7 +1102,18 @@
 
   function presentChoice(step) {
     state.mode = "choice";
+    // with a cast, the choice appears in the dialogue box; it moves to the feed once picked
+    const onStage = hasPortraits(step.cast);
+    if (onStage) {
+      setCast(step.cast);
+      setSpeaker(null);
+      dlgEl.innerHTML = "";
+      dlgEl.className = "dialogue panel show choosing";
+      sinkEl = dlgEl;
+    }
     const wrap = makeBlock("choice", step.label || "DECISION", step.icon);
+    if (onStage) sinkEl = null;
+    step._block = wrap;
     resolve(step.prompt).forEach(t => wrap.appendChild(proseLine(t)));
     step._els = [];
     step.options.forEach((opt, i) => {
@@ -938,22 +1132,39 @@
     tip.className = "line dim2";
     tip.textContent = "click a choice or type its number";
     wrap.appendChild(tip);
+    if (onStage) placeStage();
     scrollDown();
+  }
+
+  // a staged choice's block goes back into the feed (picked, or a command was typed)
+  function unstageChoice(step) {
+    if (step && step._block && step._block.parentNode === dlgEl) {
+      outputEl.appendChild(step._block);
+      dlgEl.innerHTML = "";
+      dlgEl.className = "dialogue";
+    }
   }
 
   function pickChoice(i) {
     const step = curStep();
     const opt = step.options[i];
+    const onStage = step._block && step._block.parentNode === dlgEl;
+    unstageChoice(step);
+    if (onStage) step._block.querySelector(".line.dim2")?.remove();
     echoCommand(String(i + 1));
     (step._els || []).forEach((e, j) => e.classList.add(j === i ? "chosen" : "faded"));
     if (opt.effects) for (const k in opt.effects) state.story[k] = (state.story[k] || 0) + opt.effects[k];
     if (opt.flags) Object.assign(state.flags, opt.flags);
     const resp = resolve(opt.response);
-    if (resp && resp.length) prose(resp, null, "aftermath");
-    if (opt.note) line(icon("Exclamation") + "<span>" + esc(fmt(opt.note)) + "</span>", "note");
     state.checkpoint = state.stepIdx + 1;
     save();
     updateSidebar();
+    if (onStage && staged() && resp && resp.length) {
+      playLines(resp, { cast: step.cast, cls: "aftermath", note: opt.note }, () => { state.mode = "shell"; nextStep(); });
+      return;
+    }
+    if (resp && resp.length) prose(resp, null, "aftermath");
+    if (opt.note) line(icon("Exclamation") + "<span>" + esc(fmt(opt.note)) + "</span>", "note");
     advance();
   }
 
@@ -1045,18 +1256,23 @@
     state.xp += step.xp || 0;
     plain("+" + (step.xp || 0) + " XP", "xpline");
     line('<span class="ok">✓</span> ' + esc(fmt(step.objective)), "done-line");
+    state.checkpoint = state.stepIdx + 1;
+    save();
     if (step.onComplete) {
       const oc = resolve(step.onComplete);
+      if (isChapter(m) && hasPortraits(step.cast)) {
+        playLines(oc, { cast: step.cast, cls: "aftermath" }, () => { state.mode = "shell"; nextStep(); });
+        return;
+      }
       if (isChapter(m)) prose(oc, null, "aftermath");
       else block(oc, "hq", "HQ");
     }
-    state.checkpoint = state.stepIdx + 1;
-    save();
     advance();
   }
 
   function finishMission() {
     const m = cur();
+    hideStage();
     state.missionActive = false;
     state.mode = "busy";
     if (!state.completed.includes(m.id)) state.completed.push(m.id);
@@ -1197,6 +1413,8 @@
     }
 
     if (state.mode === "continue") {
+      // a command skips the rest of a staged conversation (it stays in the feed)
+      if (text && isCommand(text) && player) player.flush();
       doContinue();
       // a command typed at the continue prompt still runs (and can
       // complete the objective that just appeared)
@@ -1212,6 +1430,9 @@
       const step = curStep();
       const n = parseInt(text, 10);
       if (n >= 1 && n <= step.options.length && String(n) === text) return pickChoice(n - 1);
+      // anything else hands the screen back to the terminal
+      unstageChoice(step);
+      hideStage();
       echoCommand(text);
       if (isCommand(text)) { runShell(text); return; }
       plain("Type a number from 1 to " + step.options.length + " (or click a choice).", "warn");
@@ -1305,45 +1526,69 @@
   // ---------------- boot ----------------
   function boot() {
     const resumed = load();
+    // quick boot sequence, then it clears away for the title screen
+    const seq = document.createElement("div");
+    seq.className = "boot-seq";
+    outputEl.appendChild(seq);
+    sinkEl = seq;
     const bootLines = [
-      ["NCDF SecureShell v3.2.1 — National Cybersecurity Defense Force", "dim2"],
-      ["establishing encrypted channel ........ OK", "dim2"],
-      ["verifying terminal integrity .......... OK", "dim2"],
-      ["loading case files .................... OK", "dim2"],
-      ["", ""]
+      "NCDF SecureShell v3.2.1 — National Cybersecurity Defense Force",
+      "establishing encrypted channel ........ OK",
+      "verifying terminal integrity .......... OK",
+      "loading case files .................... OK"
     ];
     let i = 0;
     (function tick() {
       if (i < bootLines.length) {
-        plain(bootLines[i][0], bootLines[i][1]);
-        i++;
+        plain(bootLines[i++], "dim2");
         setTimeout(tick, 120);
         return;
       }
-      banner();
-      if (resumed) {
-        plain("Welcome back, " + state.agent + ".", "ok");
-        restoreUnlocks().then(() => {
-          const idx = MISSIONS.findIndex(m => m.id === state.savedMissionId);
-          if (idx >= 0 && !MISSIONS[idx].locked) { state.missionIdx = idx; state.missionActive = true; }
-          afterLogin(true);
-          inputEl.focus();
-        });
-      } else {
-        prose([
-          "Port Calder, a coastal city of 400,000, late in hurricane season.",
-          "",
-          "You've been selected for the *NCDF Fellows Program*, a fast track into the National Cybersecurity Defense Force for exceptional young recruits. Your first day starts tomorrow morning.",
-          "",
-          "Everything you do here is practice for the AP Cybersecurity exam. Every puzzle and question maps to the course."
-        ], "NCDF FELLOWS PROGRAM");
-        plain("Choose a codename for your Fellows file:", "accent");
-        state.mode = "name";
-        refreshPrompt();
-      }
-      updateSidebar();
-      inputEl.focus();
+      sinkEl = null;
+      setTimeout(() => {
+        seq.classList.add("fade");
+        setTimeout(() => { seq.remove(); showTitle(resumed); }, 420);
+      }, 380);
     })();
+  }
+
+  function fitTitleScreen() {
+    const el = document.querySelector(".title-screen.centered");
+    if (el) el.style.minHeight = Math.max(0, termEl.clientHeight - 24) + "px";
+  }
+  window.addEventListener("resize", fitTitleScreen);
+
+  function showTitle(resumed) {
+    const screen = document.createElement("div");
+    screen.className = "title-screen" + (resumed ? "" : " centered");
+    outputEl.appendChild(screen);
+    sinkEl = screen;
+    banner();
+    if (resumed) {
+      plain("Welcome back, " + state.agent + ".", "cta");
+      sinkEl = null;
+      restoreUnlocks().then(() => {
+        const idx = MISSIONS.findIndex(m => m.id === state.savedMissionId);
+        if (idx >= 0 && !MISSIONS[idx].locked) { state.missionIdx = idx; state.missionActive = true; }
+        afterLogin(true);
+        inputEl.focus();
+      });
+    } else {
+      prose([
+        "Port Calder, a coastal city of 400,000, late in hurricane season.",
+        "",
+        "You've been selected for the *NCDF Fellows Program*, a fast track into the National Cybersecurity Defense Force for exceptional young recruits. Your first day starts tomorrow morning.",
+        "",
+        "Everything you do here is practice for the AP Cybersecurity exam. Every puzzle and question maps to the course."
+      ], "NCDF FELLOWS PROGRAM");
+      plain("Choose a codename for your Fellows file. Type it in the box below and press Enter.", "cta");
+      sinkEl = null;
+      fitTitleScreen();
+      state.mode = "name";
+      refreshPrompt();
+    }
+    updateSidebar();
+    inputEl.focus();
   }
 
   function banner() {
@@ -1351,8 +1596,7 @@
     hero.className = "title-hero";
     hero.innerHTML = '<div class="line th-big">CTRL-C, CTRL-V</div>' +
       '<div class="line th-sub">AN NCDF STORY · AP CYBERSECURITY</div>';
-    outputEl.appendChild(hero);
-    plain("", "");
+    sink().appendChild(hero);
   }
 
   function afterLogin(resumed) {
@@ -1361,6 +1605,7 @@
     state.cwd = "/home/" + state.user;
     state.fs = defaultFs();
     state.mode = "shell";
+    document.querySelectorAll(".title-screen.centered").forEach(el => { el.classList.remove("centered"); el.style.minHeight = ""; });
     if (!resumed) {
       block([
         "Codename registered: " + state.agent,

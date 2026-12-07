@@ -1,0 +1,176 @@
+{
+  "credit": "Art: 2D Character Creator by Pablo Anaya, MIT License, https://github.com/pjanaya/2d-character-creator",
+  "sheetBase": [
+    {
+      "name": "Body 1",
+      "color": "Skin 2"
+    },
+    {
+      "name": "Face 1",
+      "color": "Skin 2"
+    },
+    {
+      "name": "Eyes 1",
+      "color": "Eyes Brown"
+    },
+    {
+      "name": "Eyebrows 1",
+      "color": "Hair Black"
+    },
+    {
+      "name": "Nose 1",
+      "color": "Skin 2"
+    },
+    {
+      "name": "Lips 1"
+    },
+    {
+      "name": "Hair 1",
+      "color": "Hair Black"
+    }
+  ],
+  "crop": [
+    0.12,
+    0.0,
+    0.88,
+    0.52
+  ],
+  "characters": [
+    {
+      "id": "vale",
+      "name": "Director Imogen Vale",
+      "notes": "Field office chief, 50s. Demanding, guarded. Silver hair pinned back, charcoal turtleneck under an open white shirt.",
+      "parts": [
+        {
+          "name": "Body 8",
+          "color": "Skin 4"
+        },
+        {
+          "name": "Face 5",
+          "color": "Skin 4"
+        },
+        {
+          "name": "Nose 2",
+          "color": "Skin 4"
+        },
+        {
+          "name": "Hair 15",
+          "color": "Hair Grey"
+        },
+        {
+          "name": "Back Hair 10",
+          "color": "Hair Grey"
+        },
+        {
+          "name": "Eyes 9",
+          "color": "Eyes Grey"
+        },
+        {
+          "name": "Eyebrows 4",
+          "color": "Hair Grey"
+        },
+        {
+          "name": "Lips 10"
+        },
+        {
+          "name": "Turtleneck 1",
+          "color": "Clothing White"
+        },
+        {
+          "name": "Shirt Unbuttoned 3",
+          "color": "Clothing Black"
+        },
+        {
+          "name": "Jeans 1",
+          "color": "Clothing White"
+        },
+        {
+          "name": "Shoes 1",
+          "color": "Clothing White"
+        }
+      ],
+      "expressions": {
+        "neutral": [],
+        "stern": [
+          {
+            "name": "Eyes 4",
+            "color": "Eyes Grey"
+          },
+          {
+            "name": "Lips 4"
+          }
+        ]
+      },
+      "tag": "DIRECTOR VALE"
+    },
+    {
+      "id": "dana",
+      "name": "Dana Chen",
+      "notes": "Senior analyst, about 30. Warm, funny, a little careless. High ponytail, hoodie over a tee.",
+      "parts": [
+        {
+          "name": "Body 10",
+          "color": "Skin 2"
+        },
+        {
+          "name": "Face 6",
+          "color": "Skin 2"
+        },
+        {
+          "name": "Nose 5",
+          "color": "Skin 2"
+        },
+        {
+          "name": "Hair 15",
+          "color": "Hair Black"
+        },
+        {
+          "name": "Back Hair 5",
+          "color": "Hair Black"
+        },
+        {
+          "name": "Eyes 7",
+          "color": "Eyes Brown"
+        },
+        {
+          "name": "Eyebrows 1",
+          "color": "Hair Black"
+        },
+        {
+          "name": "Lips 5"
+        },
+        {
+          "name": "Inner Shirt 10",
+          "color": "Clothing Yellow"
+        },
+        {
+          "name": "Hoodie 1",
+          "color": "Clothing Yellow"
+        },
+        {
+          "name": "Jeans 1",
+          "color": "Clothing White"
+        },
+        {
+          "name": "Shoes 2",
+          "color": "Clothing White"
+        }
+      ],
+      "expressions": {
+        "grin": [],
+        "worried": [
+          {
+            "name": "Eyes 5",
+            "color": "Eyes Brown"
+          },
+          {
+            "name": "Lips 2"
+          }
+        ]
+      },
+      "tag": "DANA CHEN"
+    }
+  ],
+  "colorNote": "In the creator, 'Clothing Black' is actually light (#EFF1F2) and 'Clothing White' is dark gray (#616161).",
+  "height": 720
+}

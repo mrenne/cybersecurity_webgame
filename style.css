@@ -140,6 +140,17 @@ main {
 .line.hintline { color: var(--warn); }
 .line.done-line { color: var(--ok); }
 
+/* boot sequence clears away before the title screen */
+.boot-seq { transition: opacity .4s ease; }
+.boot-seq.fade { opacity: 0; }
+
+/* title screen: centered until the player enters a codename */
+.title-screen { animation: rise .6s ease both; }
+.title-screen.centered { display: flex; flex-direction: column; justify-content: center; padding-bottom: 24px; }
+.title-screen .block { margin-left: auto; margin-right: auto; }
+.line.cta { font-family: var(--sans); font-size: 14px; color: var(--text-2); text-align: center; margin: 6px 0 4px; }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+
 /* title */
 .title-hero { text-align: center; padding: 30px 0 10px; }
 .title-hero .th-big { font-family: var(--sans); font-size: 44px; font-weight: 700; letter-spacing: 8px; color: var(--text); white-space: normal; }
@@ -316,6 +327,65 @@ main {
 /* ARGUS */
 .block.argus .block-label { color: var(--text); }
 
+/* ---------- character stage (visual-novel layer) ---------- */
+#terminal-wrap { position: relative; }
+#terminal { position: relative; z-index: 1; }
+#inputline { position: relative; z-index: 4; }
+/* characters stand in front of the (faded) feed and behind the dialogue box */
+.stage {
+  position: absolute; left: 0; right: 0;
+  height: min(64%, 520px);
+  pointer-events: none; z-index: 2;
+}
+.sprite {
+  position: absolute; bottom: 0; height: 100%;
+  opacity: 0;
+  transition: opacity .35s ease, transform .35s ease, filter .3s ease;
+  filter: brightness(.45) saturate(.6);
+}
+.sprite img { height: 100%; display: block; }
+.sprite.left { left: 16px; transform: translateX(-24px); }
+.sprite.right { right: 16px; transform: scaleX(-1) translateX(-24px); }   /* mirrored to face the middle */
+.sprite.on { opacity: 1; }
+.sprite.left.on { transform: none; }
+.sprite.right.on { transform: scaleX(-1); }
+.sprite.speaking { filter: none; }
+/* the feed fades back while characters are talking */
+#terminal-wrap.staged #output { opacity: .45; transition: opacity .3s ease; }
+.dialogue { display: none; }
+#terminal-wrap.staged .dialogue.show {
+  display: block;
+  position: absolute; left: 22px; right: 22px; z-index: 3;
+  padding: 24px 26px 14px;
+  background: var(--panel-deep);
+  cursor: pointer;
+  animation: rise .25s ease both;
+}
+.dialogue .nametag {
+  position: absolute; top: -15px; left: 22px;
+  font-family: var(--sans); font-weight: 700; font-size: 11px; letter-spacing: 2.5px;
+  padding: 7px 14px 5px; border-radius: 9px;
+  background: var(--panel); box-shadow: 0 0 0 2px var(--ring-strong);
+  color: var(--text);
+}
+.dialogue.right-speaker .nametag { left: auto; right: 22px; }
+.dialogue .line.say { font-size: 17px; }
+.dialogue.narration .line.say { color: var(--text-2); font-style: italic; }
+.dialogue .line.msg.say { font-size: 14px; }
+.dialogue .line.note.say { font-family: var(--sans); font-size: 14px; color: var(--text); display: flex; gap: 8px; align-items: center; }
+.dlg-next {
+  display: flex; justify-content: flex-end; align-items: center; gap: 6px;
+  margin-top: 8px; font-family: var(--sans); font-size: 10.5px; letter-spacing: 2px; color: var(--text-3);
+}
+.dlg-next img.ico { width: 12px; height: 12px; animation: nudge 1.6s ease-in-out infinite; }
+/* choices sit inside the dialogue box while the characters watch */
+#terminal-wrap.staged .dialogue.choosing { cursor: default; padding: 18px 22px 12px; }
+.dialogue .block.choice { margin: 0; padding: 0; max-width: none; background: transparent; box-shadow: none; }
+.line .spk {
+  font-family: var(--sans); font-style: normal; font-weight: 700; font-size: 10.5px; letter-spacing: 2px;
+  color: var(--text-3); margin-right: 10px;
+}
+
 /* ---------- input line ---------- */
 #inputline {
   display: flex;
@@ -432,11 +502,36 @@ aside {
 
 /* ---------- responsive ---------- */
 @media (max-width: 900px) {
-  main { flex-direction: column; }
-  aside { width: 100%; flex-direction: row; flex-wrap: wrap; }
+  /* stacked layout: the page scrolls, the terminal keeps a full screen of height */
+  html, body { height: auto; min-height: 100%; }
+  main { flex-direction: column; padding: 8px 14px 18px; }
+  #terminal-wrap { flex: none; height: calc(100dvh - 90px); min-height: 440px; }
+  aside { width: 100%; flex-direction: row; flex-wrap: wrap; overflow: visible; }
   aside .card { flex: 1 1 260px; }
   .header-stats .stat-chip:not(.ap) { display: none; }
   .title-hero .th-big { font-size: 30px; letter-spacing: 5px; }
+}
+/* small screens: no portraits, just the dialogue box and name tags */
+@media (max-width: 640px) {
+  .stage { display: none; }
+  header { padding: 10px 14px 6px; gap: 10px; }
+  .logo { width: 34px; height: 34px; font-size: 13px; }
+  .title-block .t1 { font-size: 15px; letter-spacing: 2px; }
+  .title-block .t2 { display: none; }
+  .stat-chip { padding: 6px 10px; }
+  main { padding: 6px 8px 14px; }
+  #terminal-wrap { height: calc(100dvh - 64px); min-height: 400px; }
+  .term-titlebar { padding: 10px 14px 8px; }
+  #terminal { padding: 4px 12px 10px; }
+  #inputline { margin: 6px 8px 10px; padding: 10px 12px; }
+  #cmd { font-size: 16px; }   /* below 16px, iPhones zoom in when the box is focused */
+  .block { padding: 14px 14px; }
+  .block.scene { padding: 16px 16px; }
+  .line.prose { font-size: 15px; }
+  #terminal-wrap.staged .dialogue.show { left: 10px; right: 10px; padding: 22px 16px 12px; }
+  .dialogue .line.say { font-size: 15.5px; }
+  .title-hero .th-big { font-size: 24px; letter-spacing: 4px; }
+  .title-hero .th-sub { font-size: 10px; letter-spacing: 2px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

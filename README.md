@@ -86,6 +86,9 @@ can play each act as they reach that unit during the year.
 - `acts/` — later story acts, encrypted, plus `manifest.js` listing them
 - `tools/build-acts.mjs` — encrypts acts from a private source folder
   (`node tools/build-acts.mjs`)
+- `assets/characters/` — character portraits shown beside the terminal,
+  built from the recipes in `characters/cast.json` by
+  `python tools/make-characters.py <path-to-2d-character-creator>`
 - `missions.js` — field-manual entries and the training simulations
 - `STORY.md` — spoiler-free story overview
 - `ap-cybersecurity-course-and-exam-description.pdf` — the official College
@@ -107,3 +110,6 @@ can play each act as they reach that unit during the year.
   by Hazestorm Studio
 - Font: League Spartan (Spartan MB), SIL Open Font License, included in
   `assets/fonts/`
+- Character art: [2D Character Creator](https://github.com/pjanaya/2d-character-creator)
+  by Pablo Anaya, MIT License (Copyright (c) 2020 Pablo Anaya). Portraits in
+  `assets/characters/` are assembled from its parts.

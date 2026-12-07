@@ -341,52 +341,54 @@ const PROLOGUE = {
     // ---------------- Scene 2: Director Vale ----------------
     {
       id: "p-vale", icon: "IDcard", type: "scene",
+      cast: { left: "vale" },
       label: "NCDF PORT CALDER FIELD OFFICE · 200 HARBOR AVE · 07:56",
       enter: function (state) { state.flags.metVale = true; },
       text: function (state) {
         const f = state.flags;
         const opener = f.vpn ? [
-          "\"You came in over your own hotspot and the agency VPN this morning. Good. Most new hires use the café Wi-Fi and hope for the best.\""
+          "@vale \"You came in over your own hotspot and the agency VPN this morning. Good. Most new hires use the café Wi-Fi and hope for the best.\""
         ] : f.evilTwin ? [
-          "\"Our sensors logged your laptop on a rogue access point at the Grindhouse at 07:14. Someone set up a fake network on the street where half my staff buy coffee. You walked into it, and you walked back out.\"",
-          "A pause. \"Next time, don't walk in.\""
+          "@vale:stern \"Our sensors logged your laptop on a rogue access point at the Grindhouse at 07:14. Someone set up a fake network on the street where half my staff buy coffee. You walked into it, and you walked back out.\"",
+          "@vale A pause. \"Next time, don't walk in.\""
         ] : [
-          "\"You signed in from the Grindhouse guest network. Fine. Somebody had a fake one running right next to it this morning. I hope you noticed.\""
+          "@vale \"You signed in from the Grindhouse guest network. Fine. Somebody had a fake one running right next to it this morning. I hope you noticed.\""
         ];
         return [
           "The field office is a gray, seven-story federal building with concrete planters out front and a lobby that smells like carpet cleaner. A guard checks your ID twice and hands you a temporary badge.",
           "",
           "Director Imogen Vale's office is on the fourth floor. She doesn't get up.",
-          "\"{CODENAME}. Sit.\" She reads something on her screen, then looks at you over the top of it."
+          "@vale \"{CODENAME}. Sit.\" She reads something on her screen, then looks at you over the top of it."
         ].concat(opener).concat([
           "",
-          "\"Orientation was supposed to be a week of training videos. It isn't anymore. Ctrl-C has been in the news for a month, there's a hurricane coming, and I'm short-staffed. You'll learn on live cases.\"",
+          "@vale:stern \"Orientation was supposed to be a week of training videos. It isn't anymore. Ctrl-C has been in the news for a month, there's a hurricane coming, and I'm short-staffed. You'll learn on live cases.\"",
           "She leans forward.",
-          "\"One more thing. If I ever ask you to do something that doesn't feel right, I'll say this first:\"",
+          "@vale:neutral \"One more thing. If I ever ask you to do something that doesn't feel right, I'll say this first:\"",
           "",
-          ">> \"The gulls are flying inland.\"",
+          "@vale >> \"The gulls are flying inland.\"",
           "",
-          "\"If I don't say it, it isn't me.\""
+          "@vale \"If I don't say it, it isn't me.\""
         ]);
       }
     },
     {
       id: "p-vale-choice", type: "choice",
+      cast: { left: "vale" },
       objective: "Respond to Director Vale",
       prompt: ["Vale waits for your reaction."],
       options: [
         {
           text: "\"Why would anyone pretend to be you?\"",
           response: [
-            "\"Because it works.\" She taps her screen. \"There are hours of me on the evening news. A few seconds of audio is enough for an AI tool to clone a voice. A phone call that sounds exactly like me could be someone else's words in my voice.\"",
-            "\"A phrase that only two people know can't be cloned from a news clip.\""
+            "@vale \"Because it works.\" She taps her screen. \"There are hours of me on the evening news. A few seconds of audio is enough for an AI tool to clone a voice. A phone call that sounds exactly like me could be someone else's words in my voice.\"",
+            "@vale \"A phrase that only two people know can't be cloned from a news clip.\""
           ]
         },
         {
           text: "\"I'll put it in my notes so I don't forget.\"",
           effects: { vale: -1 },
           response: [
-            "\"No.\" Her voice is flat. \"Things that are written down get found. A shared secret only works if it lives in two heads and nowhere else.\""
+            "@vale:stern \"No.\" Her voice is flat. \"Things that are written down get found. A shared secret only works if it lives in two heads and nowhere else.\""
           ],
           note: "Director Vale noticed."
         },
@@ -394,7 +396,7 @@ const PROLOGUE = {
           text: "\"Understood.\"",
           effects: { vale: 1 },
           response: [
-            "She holds your eyes a moment longer, then nods once. \"Good. Dana Chen will get you set up.\""
+            "@vale:neutral She holds your eyes a moment longer, then nods once. \"Good. Dana Chen will get you set up.\""
           ],
           note: "Director Vale noticed."
         }
@@ -421,18 +423,19 @@ const PROLOGUE = {
     // ---------------- Scene 3: Dana, Theo, ARGUS ----------------
     {
       id: "p-dana", icon: "Computer", type: "scene",
+      cast: { right: "dana" },
       label: "FOURTH FLOOR · ANALYST BULLPEN · 08:20",
       enter: function (state) { state.flags.metDana = true; goToOffice(state); },
       text: [
-        "Dana Chen meets you outside Vale's door with two coffees and a grin. \"You survived. She likes you, by the way. That's what liking you looks like.\"",
+        "@dana Dana Chen meets you outside Vale's door with two coffees and a grin. \"You survived. She likes you, by the way. That's what liking you looks like.\"",
         "",
         "She walks you through the bullpen: twelve desks, three wall screens, and a whiteboard that still says HURRICANE PREP — WHO HAS THE GENERATOR KEY??",
-        "Near the elevators, a quiet man in a cardigan is fixing a badge reader with a tiny screwdriver. \"That's Theo Reyes,\" Dana says. \"He keeps the badge system running. Theo, this is our new Fellow.\"",
-        "Theo looks up and smiles. \"Welcome. If your badge ever gives you trouble, come find me.\"",
+        "@dana Near the elevators, a quiet man in a cardigan is fixing a badge reader with a tiny screwdriver. \"That's Theo Reyes,\" Dana says. \"He keeps the badge system running. Theo, this is our new Fellow.\"",
+        "@theo Theo looks up and smiles. \"Welcome. If your badge ever gives you trouble, come find me.\"",
         "",
-        "The biggest wall screen shows a slowly turning sphere of light surrounded by scrolling alerts. \"And that,\" Dana says, \"is ARGUS. Our AI analyst. It reads every log in the building, all day, every day. It's fast, and it's usually right.\" She shrugs. \"Usually.\"",
+        "@dana The biggest wall screen shows a slowly turning sphere of light surrounded by scrolling alerts. \"And that,\" Dana says, \"is ARGUS. Our AI analyst. It reads every log in the building, all day, every day. It's fast, and it's usually right.\" She shrugs. \"Usually.\"",
         "",
-        "She drops you at desk 14. \"ARGUS already flagged something in your inbox. Welcome to the NCDF. Check your mail.\""
+        "@dana She drops you at desk 14. \"ARGUS already flagged something in your inbox. Welcome to the NCDF. Check your mail.\""
       ]
     },
     {
@@ -528,16 +531,18 @@ const PROLOGUE = {
     },
     {
       id: "p-report", type: "task", xp: 10,
+      cast: { right: "dana" },
       objective: "Report the phishing message (`report 2`)",
       check: (ctx) => ctx.cmd === "report" && ctx.argv[0] === "2",
       hints: ["Type: report 2"],
       onComplete: [
         ">> SOC: Report confirmed. ARGUS quarantined 41 copies of the same message across the building.",
-        "Dana reads the SOC note and frowns. \"Every copy went to someone whose name was in last week's Fellows announcement. Somebody did their homework on the new hires.\""
+        "@dana:worried Dana reads the SOC note and frowns. \"Every copy went to someone whose name was in last week's Fellows announcement. Somebody did their homework on the new hires.\""
       ]
     },
     {
       id: "p-argus-pii", icon: "EyeWatching", type: "choice",
+      cast: { right: "dana" },
       objective: "Answer ARGUS",
       label: "ARGUS",
       prompt: [
@@ -553,7 +558,7 @@ const PROLOGUE = {
           flags: { piiToAi: true },
           response: [
             "You paste in everything. ARGUS fills out all fourteen forms in eleven seconds.",
-            "Dana hangs up, glances at your screen, and winces. \"Oh no. Don't put personal stuff in ARGUS. It keeps conversations to retrain itself. Anything you type in there, someone could get back out someday with the right prompt.\" She sighs. \"I'll file a ticket to purge it.\""
+            "@dana:worried Dana hangs up, glances at your screen, and winces. \"Oh no. Don't put personal stuff in ARGUS. It keeps conversations to retrain itself. Anything you type in there, someone could get back out someday with the right prompt.\" She sighs. \"I'll file a ticket to purge it.\""
           ],
           note: "Your Integrity has been questioned."
         },
@@ -561,7 +566,7 @@ const PROLOGUE = {
           text: "Close the chat and fill out the forms yourself in the HR portal.",
           effects: { integrity: 1 },
           response: [
-            "It takes forty minutes and another coffee. When Dana gets off the phone, she sees what you're doing and nods. \"Good instinct. ARGUS feeds conversations back into its training. You don't want your Social Security number living inside an AI model.\""
+            "@dana:grin It takes forty minutes and another coffee. When Dana gets off the phone, she sees what you're doing and nods. \"Good instinct. ARGUS feeds conversations back into its training. You don't want your Social Security number living inside an AI model.\""
           ]
         },
         {
@@ -569,7 +574,7 @@ const PROLOGUE = {
           effects: { integrity: 1 },
           response: [
             "ARGUS gives you a tidy checklist. You type the actual numbers yourself, into the HR portal.",
-            "Dana, off the phone, approves. \"That's how you use it. Let it help with the work, and keep your personal data out of the chat. It feeds conversations back into its training.\""
+            "@dana:grin Dana, off the phone, approves. \"That's how you use it. Let it help with the work, and keep your personal data out of the chat. It feeds conversations back into its training.\""
           ]
         }
       ]
@@ -578,11 +583,12 @@ const PROLOGUE = {
     // ---------------- Scene 4: the attack on your account ----------------
     {
       id: "p-afternoon", icon: "Notification", type: "scene",
+      cast: { right: "dana" },
       label: "DESK 14 · 14:05",
       enter: function (state) { state.env.argus = argusAlerts(accountName(state)); },
       text: [
         "After lunch, Dana rolls her chair over to your desk.",
-        "\"So. ARGUS just pinged me about you. Not about something you did. About something that happened to you.\" She points at your terminal. \"Check your alerts. Then check its work. Always check its work.\""
+        "@dana:worried \"So. ARGUS just pinged me about you. Not about something you did. About something that happened to you.\" She points at your terminal. \"Check your alerts. Then check its work. Always check its work.\""
       ]
     },
     {
@@ -684,12 +690,13 @@ const PROLOGUE = {
     },
     {
       id: "p-mfa", type: "task", xp: 15,
+      cast: { right: "dana" },
       objective: "Turn on multi-factor authentication (`mfa enable`)",
       check: (ctx) => ctx.cmd === "mfa" && ctx.argv[0] === "enable",
       hints: ["Check it first with `mfa status`, then type: mfa enable"],
       onComplete: [
-        "Dana watches the confirmation appear. \"Now a stolen password isn't enough. They'd need your phone too.\"",
-        "\"One more rule, and it's the one people break,\" she says. \"Never read one of those codes to anyone. Not IT, not me, not Vale. Nobody legitimate will ever ask.\""
+        "@dana:grin Dana watches the confirmation appear. \"Now a stolen password isn't enough. They'd need your phone too.\"",
+        "@dana \"One more rule, and it's the one people break,\" she says. \"Never read one of those codes to anyone. Not IT, not me, not Vale. Nobody legitimate will ever ask.\""
       ]
     },
 
