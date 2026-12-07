@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ctrl-C, Ctrl-V — an NCDF story · AP Cybersecurity</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <div class="logo">^C</div>
+    <div class="title-block">
+      <div class="t1">CTRL-C, CTRL-V</div>
+      <div class="t2">AN NCDF STORY · AP CYBERSECURITY</div>
+    </div>
+    <div class="header-stats">
+      <div class="stat-chip">CODENAME<b id="sb-agent">—</b></div>
+      <div class="stat-chip">RANK<b id="sb-rank">FELLOW</b></div>
+      <div class="stat-chip ap">PROJECTED AP<b id="sb-ap">—</b></div>
+    </div>
+  </header>
+
+  <main>
+    <div id="terminal-wrap">
+      <div class="term-titlebar">
+        <img class="ico" src="assets/icons/PasswordClosed.png" alt=""><span class="tt">NCDF SECURESHELL · ENCRYPTED SESSION</span>
+      </div>
+      <div id="terminal"><div id="output"></div></div>
+      <div id="inputline">
+        <span id="prompt"></span>
+        <input id="cmd" type="text" autocomplete="off" spellcheck="false" autofocus>
+      </div>
+    </div>
+
+    <aside>
+      <div class="card" id="sb-mission">
+        <h3><img class="ico" src="assets/icons/Map.png" alt="">NOW PLAYING</h3>
+        <div id="sb-mname">STANDING BY</div>
+        <div id="sb-mtag">type `start` to begin</div>
+        <ul id="sb-objectives"></ul>
+      </div>
+
+      <div class="card">
+        <h3><img class="ico" src="assets/icons/Shield.png" alt="">STANDING</h3>
+        <div class="sb-row"><span>Director Vale</span><b id="sb-vale">—</b></div>
+        <div class="sb-row"><span>Dana Chen</span><b id="sb-dana">—</b></div>
+        <div class="sb-row"><span>Integrity</span><b id="sb-integrity">Untested</b></div>
+        <div class="sb-row"><span>Port Calder</span><b id="sb-city">Stable</b></div>
+      </div>
+
+      <div class="card">
+        <h3><img class="ico" src="assets/icons/IDcard.png" alt="">FELLOW DOSSIER</h3>
+        <div class="sb-row"><span>Experience</span><b id="sb-xp">0 XP</b></div>
+        <div class="xpbar-track"><div id="sb-xpbar"></div></div>
+        <div class="sb-row" style="margin-top:8px"><span>First-try accuracy</span><b id="sb-acc">—</b></div>
+        <div class="sb-row"><span>Projected AP score</span><b class="big" id="sb-ap2">—</b></div>
+      </div>
+
+      <div class="card">
+        <h3><img class="ico" src="assets/icons/Books.png" alt="">EXAM COVERAGE</h3>
+        <div id="sb-units">
+          <div class="unit-chip" data-unit="1">U1</div>
+          <div class="unit-chip" data-unit="2">U2</div>
+          <div class="unit-chip" data-unit="3">U3</div>
+          <div class="unit-chip" data-unit="4">U4</div>
+          <div class="unit-chip" data-unit="5">U5</div>
+        </div>
+        <div class="units-note">U1 Intro to Security · U2 Securing Spaces · U3 Networks · U4 Devices · U5 Applications &amp; Data</div>
+      </div>
+
+      <div class="card">
+        <h3><img class="ico" src="assets/icons/Help.png" alt="">QUICK REFERENCE</h3>
+        <div class="cheat">
+          <code>help</code> commands · <code>hint</code> nudge<br>
+          <code>man</code> field manual · <code>brief</code> objectives<br>
+          <code>score</code> dossier · <code>chapters</code> progress<br>
+          <code>ls -l</code> <code>cat</code> <code>grep</code> <code>tail</code> <code>chmod</code><br>
+          <code>wifi</code> <code>mail</code> <code>argus</code> <code>mfa</code> <code>firewall</code>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <script src="missions.js"></script>
+  <script src="story.js"></script>
+  <script src="acts/manifest.js"></script>
+  <script src="game.js"></script>
+  <script>
+    // keep the two AP-score readouts in sync
+    new MutationObserver(() => {
+      const v = document.getElementById("sb-ap").textContent;
+      const el = document.getElementById("sb-ap2");
+      if (el.textContent !== v) el.textContent = v;
+    }).observe(document.getElementById("sb-ap"), { childList: true, characterData: true, subtree: true });
+  </script>
+</body>
+</html>

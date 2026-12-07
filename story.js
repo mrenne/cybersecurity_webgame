@@ -1,0 +1,941 @@
+// ============================================================
+// CTRL-C, CTRL-V — story chapters
+// Loaded after missions.js; chapters go in front of the
+// training simulations.
+//
+// PROLOGUE — First Shift  (AP Unit 1: Introduction to Security)
+//   1.1 social engineering · 1.2 suspicious logins · 1.3 public
+//   Wi-Fi · 1.4 AI-powered attacks · 1.5 AI in cyber defense
+//
+// Step types: scene | choice | task | mcq | answer
+//   when(state)  -> skip the step unless true
+//   enter(state) -> set up the environment (must only change state;
+//                   it is replayed when a saved game resumes)
+// Text placeholders: {CODENAME}, {user}
+// ============================================================
+
+const WIFI_NETWORKS = [
+  { ssid: "Grindhouse_Guest",   bssid: "3c:84:6a:1f:22:07", ch: 6,  signal: 58, sec: "WPA2-PSK" },
+  { ssid: "Grindhouse_Guest",   bssid: "02:00:5e:c0:ff:ee", ch: 6,  signal: 96, sec: "OPEN" },
+  { ssid: "Grindhouse_Staff",   bssid: "3c:84:6a:1f:22:08", ch: 11, signal: 61, sec: "WPA2-Enterprise" },
+  { ssid: "CalderTransit_Free", bssid: "a0:63:91:4e:10:33", ch: 1,  signal: 23, sec: "OPEN" },
+  { ssid: "{CODENAME}-phone",   bssid: "6e:1d:22:90:4b:5a", ch: 36, signal: 99, sec: "WPA3-SAE" }
+];
+
+// The overnight password attack on the player's portal account.
+// ARGUS's summary and the raw log are built from the same data so
+// they always agree.
+const ATTACK_IP = "185.220.101.7";
+const ATTACK_GAPS = [3, 2, 3, 3, 2, 3, 2, 3, 3, 2, 3, 3, 2, 3, 2, 3, 3, 2, 3, 3, 2, 3, 3];
+
+function clock(sec) {
+  const h = Math.floor(sec / 3600), m = Math.floor(sec / 60) % 60, s = sec % 60;
+  return [h, m, s].map(n => String(n).padStart(2, "0")).join(":");
+}
+
+function attackTimes() {
+  let t = 3 * 3600 + 14 * 60 + 2;            // 03:14:02
+  const out = [t];
+  ATTACK_GAPS.forEach(g => { t += g; out.push(t); });
+  return out;
+}
+
+function signinLog(u) {
+  const times = attackTimes();
+  const last = times[times.length - 1];
+  const L = [
+    "# NCDF PORTAL - sign-in events - Port Calder field office",
+    "Fri 16:02:11 SUCCESS user=" + u + " src=10.20.30.88 device=\"NCDF-WS14 (managed)\" note=account-created",
+    "Fri 17:45:30 SUCCESS user=dchen src=10.20.30.40 device=\"NCDF-WS09 (managed)\"",
+    "Sat 10:12:03 SUCCESS user=ivale src=10.20.30.2 device=\"NCDF-WS01 (managed)\""
+  ];
+  times.forEach(t => L.push("Mon " + clock(t) + " FAILED  user=" + u + " src=" + ATTACK_IP + " device=\"unknown (python-requests/2.31)\""));
+  L.push("Mon " + clock(last + 1) + " LOCKED  user=" + u + " reason=\"too many failed attempts\" duration=15m");
+  L.push("Mon 03:31:44 FAILED  user=jpark src=" + ATTACK_IP + " device=\"unknown (python-requests/2.31)\"");
+  L.push("Mon 03:31:47 FAILED  user=mokafor src=" + ATTACK_IP + " device=\"unknown (python-requests/2.31)\"");
+  L.push("Mon 06:40:17 SUCCESS user=treyes src=10.20.30.12 device=\"NCDF-ADM02 (managed)\"");
+  L.push("Mon 07:01:52 SUCCESS user=dchen src=10.20.30.40 device=\"NCDF-WS09 (managed)\"");
+  L.push("Mon 07:21:36 SUCCESS user=" + u + " src=198.51.100.24 device=\"" + u.toUpperCase() + "-LAPTOP (registered)\"");
+  L.push("Mon 08:22:05 SUCCESS user=" + u + " src=10.20.30.88 device=\"NCDF-WS14 (managed)\"");
+  return L;
+}
+
+function argusAlerts(u) {
+  const times = attackTimes();
+  const secs = times[times.length - 1] - times[0];
+  return [
+    "Overnight triage, Port Calder field office",
+    "  events analyzed ......... 2,481,906",
+    "  classified benign ....... 2,481,871",
+    "  needs human review ...... 35",
+    "",
+    "HIGH    Possible online password attack on Fellow account '" + u + "'",
+    "        " + times.length + " failed sign-ins in " + secs + " s from " + ATTACK_IP,
+    "        starting 03:14 (unusual hour), unknown device; account auto-locked",
+    "        confidence 0.94 · source: /var/log/portal/signin.log",
+    "",
+    "MEDIUM  Phishing campaign against new staff (ncdf-gov.support)",
+    "        41 copies quarantined after analyst report",
+    "",
+    "LOW     Badge reader B-2 (basement server annex): firmware update available",
+    "",
+    "ARGUS recommends. A human analyst confirms. Verify before acting."
+  ];
+}
+
+function laptopFs(u) {
+  return D({
+    "home": D({
+      [u]: D({
+        "receipt.txt": F([
+          "GRINDHOUSE CAFE - 14 Wharf St - Port Calder",
+          "MON 07:09   TABLE 6",
+          "1  LARGE DARK ROAST            3.75",
+          "1  EVERYTHING BAGEL            2.95",
+          "   TOTAL                       6.70",
+          "-----------------------------------",
+          "FREE WI-FI FOR CUSTOMERS",
+          "  network:   Grindhouse_Guest",
+          "  security:  WPA2 (password required)",
+          "  password:  darkroast-1987",
+          "Thanks for grinding with us!"
+        ], 0o644, u, u, "Mon 07:09"),
+        "first-day.txt": F([
+          "NCDF FELLOWS PROGRAM - FIRST DAY",
+          "Report to:   NCDF Port Calder Field Office, 200 Harbor Ave",
+          "Supervisor:  Director Imogen Vale",
+          "Mentor:      Dana Chen, Senior Analyst",
+          "Bring:       photo ID"
+        ], 0o644, u, u, "Fri 16:30")
+      }, u, u)
+    })
+  });
+}
+
+function workstationFs(u) {
+  return D({
+    "home": D({
+      [u]: D({
+        "welcome.txt": F([
+          "NCDF PORT CALDER - DESK 14",
+          "Mail:     mail",
+          "ARGUS:    argus alerts",
+          "Account:  mfa status",
+          "Manual:   man"
+        ], 0o644, u, u, "Mon 08:00")
+      }, u, u)
+    }),
+    "var": D({
+      "log": D({
+        "portal": D({
+          "signin.log": F(signinLog(u), 0o640, "root", "soc", "Mon 08:22")
+        }, "root", "soc")
+      })
+    })
+  });
+}
+
+const PROLOGUE_MAIL = [
+  {
+    from: "ivale@ncdf.gov",
+    subject: "Welcome to the Port Calder Field Office",
+    body: [
+      "Fellow {CODENAME},",
+      "",
+      "Welcome. Two rules from your first minute:",
+      "  1. NCDF IT will NEVER ask for your password by email, text,",
+      "     or phone.",
+      "  2. Official NCDF mail comes only from the ncdf.gov domain.",
+      "",
+      "Dana Chen is your mentor this week. Listen to her.",
+      "",
+      "- I. Vale, Director, NCDF Port Calder"
+    ]
+  },
+  {
+    from: "it-support@ncdf-gov.support",
+    subject: "[URGENT] Verify your new NCDF account within 1 HOUR",
+    malicious: true,
+    body: [
+      "SECURITY NOTICE - IMMEDIATE ACTION REQUIRED",
+      "",
+      "Dear new staff member,",
+      "",
+      "As part of onboarding, every new account must be verified within",
+      "1 HOUR of first sign-in. Accounts that are not verified will be",
+      "SUSPENDED, and your supervisor will be notified of your",
+      "non-compliance.",
+      "",
+      "Verify now:  http://ncdf-gov.support/verify-account",
+      "",
+      "Enter your username and current password to keep your access.",
+      "",
+      "NCDF IT Support Desk"
+    ]
+  },
+  {
+    from: "dchen@ncdf.gov",
+    subject: "lunch + one tip",
+    body: [
+      "Welcome!! Lunch is on me today. Grindhouse, 12:30.",
+      "",
+      "Also: IT wants everyone to change their temporary password on",
+      "day one. Pick a good one. (I know, I know. I've used the same",
+      "password since college. Don't tell Vale.)",
+      "",
+      "- Dana"
+    ]
+  },
+  {
+    from: "argus@ncdf.gov",
+    subject: "Inbox triage: 1 message flagged",
+    body: [
+      "ARGUS AUTOMATED TRIAGE",
+      "",
+      "I analyzed the 4 messages delivered to your inbox.",
+      "  flagged as likely phishing: 1   (confidence 0.97)",
+      "",
+      "NCDF policy: an analyst must confirm before I quarantine a message.",
+      "Review your inbox and report anything malicious with `report <n>`.",
+      "",
+      "- ARGUS"
+    ]
+  }
+];
+
+function goToOffice(state) {
+  const u = accountName(state);
+  state.host = "ncdf-ws14";
+  state.cwd = "/home/" + u;
+  state.fs = workstationFs(u);
+  state.mail = JSON.parse(JSON.stringify(PROLOGUE_MAIL));
+  state.env.wifi = null;
+  state.env.portal = true;
+}
+
+const PROLOGUE = {
+  id: "p0",
+  kind: "chapter",
+  codename: "PROLOGUE — FIRST SHIFT",
+  titleCard: ["PROLOGUE", "FIRST SHIFT"],
+  unit: 1,
+  tagline: "Unit 1 · Introduction to Security",
+  briefing: [
+    "Port Calder. Monday. Your first day in the NCDF Fellows Program.",
+    "Hurricane Imelda is six days out.",
+    "",
+    "Story scenes: press Enter to continue. Decisions: type a number.",
+    "Terminal work: `help` lists commands, `hint` nudges you."
+  ],
+  setup: function (state) {
+    const u = accountName(state);
+    state.user = u;
+    state.host = u + "-laptop";
+    state.cwd = "/home/" + u;
+    state.fs = laptopFs(u);
+    state.env.wifi = { networks: WIFI_NETWORKS, connected: null };
+  },
+  steps: [
+
+    // ---------------- Scene 1: the café ----------------
+    {
+      id: "p-cafe", icon: "CoffeeMug", type: "scene",
+      label: "GRINDHOUSE CAFÉ · WHARF STREET · MONDAY 07:12",
+      text: [
+        "Rain streaks the front window of the Grindhouse Café. You have a dark roast, a bagel you're too nervous to eat, and an hour and forty-eight minutes until your first day in the NCDF Fellows Program.",
+        "",
+        "On the TV above the counter, a news anchor talks over a black screen with two white characters in the middle: ^C",
+        "\"...the group calling itself Ctrl-C has released what it says are internal emails from the Port Calder water department, accusing the city of ignoring safety warnings at the treatment plant...\"",
+        "",
+        "A weather crawl slides along the bottom of the screen: HURRICANE IMELDA STRENGTHENS — LANDFALL NEAR PORT CALDER POSSIBLE BY SUNDAY.",
+        "",
+        "Your phone buzzes.",
+        ">> NCDF PORT CALDER: Fellow {CODENAME}, report at 0800, not 0900. Check your orders on the secure portal before you arrive.",
+        "",
+        "You open your laptop. It needs a network."
+      ]
+    },
+    {
+      id: "p-scan", type: "task", xp: 10,
+      objective: "Scan for Wi-Fi networks (`wifi scan`)",
+      check: (ctx) => ctx.cmd === "wifi" && ctx.argv[0] === "scan",
+      hints: ["Type: wifi scan"],
+      onComplete: [
+        "Five networks. Two of them are called Grindhouse_Guest.",
+        "Your receipt has the café's Wi-Fi details printed on it. (`cat receipt.txt`)"
+      ]
+    },
+    {
+      id: "p-wifi", icon: "WifiFilled", type: "choice",
+      objective: "Get online",
+      prompt: ["Which network do you join?"],
+      options: [
+        {
+          text: "Grindhouse_Guest — 96% signal, OPEN. Fastest, and no password.",
+          effects: { impact: 1 },
+          flags: { evilTwin: true },
+          response: [
+            "Your laptop connects instantly. Before you can open anything, a page pops up:",
+            ">> WELCOME TO GRINDHOUSE! Sign in with your WORK account to continue.   Employer: [______]   Username: [______]   Password: [______]",
+            "",
+            "You stop. A coffee shop has no reason to know where you work, let alone your password.",
+            "You disconnect and join the café's real network with the password on your receipt. But for ninety seconds, your laptop announced its name to whoever was running that access point."
+          ],
+          note: "Someone out there now knows your laptop's name."
+        },
+        {
+          text: "Grindhouse_Guest — 58% signal, WPA2. The password is on your receipt.",
+          flags: { cafeWifi: true },
+          response: [
+            "You type the password from your receipt and connect. The NCDF portal loads over HTTPS, padlock in place.",
+            "Everyone in the café shares this network with you, but the portal's encryption keeps what you send private."
+          ]
+        },
+        {
+          text: "Neither. Turn on your phone's hotspot and connect through the NCDF VPN.",
+          effects: { vale: 1 },
+          flags: { vpn: true },
+          response: [
+            "You switch on your phone's hotspot and start the NCDF VPN client. A small shield icon appears. Every packet now travels encrypted to NCDF's servers before it goes anywhere else.",
+            "It's slower. It's also yours."
+          ]
+        }
+      ]
+    },
+    {
+      id: "p-twin", type: "mcq", xp: 20,
+      objective: "Spot the evil twin",
+      question: "Two networks broadcast the name Grindhouse_Guest. Which evidence BEST shows that the 96%, OPEN one is an evil twin?",
+      options: [
+        "Its stronger signal proves it is the café's main access point",
+        "It is OPEN while the café's real network requires a WPA2 password, and its BSSID doesn't match the café's other access points (3c:84:6a:...)",
+        "It broadcasts on channel 6",
+        "Its name contains an underscore"
+      ],
+      answer: 1,
+      explain: [
+        "LO 1.3.B — In an evil twin attack, an adversary sets up an access",
+        "point with the same or a similar SSID as a real network. Victims who",
+        "join it send their traffic through the adversary.",
+        "",
+        "The receipt says the real network uses WPA2 with a password, and the",
+        "café's real access points share the hardware prefix 3c:84:6a. The",
+        "impostor is OPEN, has an unrelated BSSID, and a suspiciously strong",
+        "signal (it's probably in someone's backpack a few tables away).",
+        "",
+        "LO 1.3.C — Make sure the network you join exactly matches the one you",
+        "intend to join. HTTPS traffic stays encrypted even on an evil twin,",
+        "but a fake sign-in page can still steal anything you type into it.",
+        "See `man wifi`."
+      ],
+      hints: [
+        "Run `cat receipt.txt` and compare the café's real Wi-Fi details with each network in `wifi scan`.",
+        "Compare the SECURITY column and the first half of each BSSID."
+      ],
+      enter: function (state) {
+        if (!state.env.wifi) return;
+        state.env.wifi.connected = state.flags.vpn ? "{CODENAME}-phone (NCDF VPN active)" : "Grindhouse_Guest (WPA2-PSK, 3c:84:6a:1f:22:07)";
+      }
+    },
+
+    // ---------------- Scene 2: Director Vale ----------------
+    {
+      id: "p-vale", icon: "IDcard", type: "scene",
+      label: "NCDF PORT CALDER FIELD OFFICE · 200 HARBOR AVE · 07:56",
+      enter: function (state) { state.flags.metVale = true; },
+      text: function (state) {
+        const f = state.flags;
+        const opener = f.vpn ? [
+          "\"You came in over your own hotspot and the agency VPN this morning. Good. Most new hires use the café Wi-Fi and hope for the best.\""
+        ] : f.evilTwin ? [
+          "\"Our sensors logged your laptop on a rogue access point at the Grindhouse at 07:14. Someone set up a fake network on the street where half my staff buy coffee. You walked into it, and you walked back out.\"",
+          "A pause. \"Next time, don't walk in.\""
+        ] : [
+          "\"You signed in from the Grindhouse guest network. Fine. Somebody had a fake one running right next to it this morning. I hope you noticed.\""
+        ];
+        return [
+          "The field office is a gray, seven-story federal building with concrete planters out front and a lobby that smells like carpet cleaner. A guard checks your ID twice and hands you a temporary badge.",
+          "",
+          "Director Imogen Vale's office is on the fourth floor. She doesn't get up.",
+          "\"{CODENAME}. Sit.\" She reads something on her screen, then looks at you over the top of it."
+        ].concat(opener).concat([
+          "",
+          "\"Orientation was supposed to be a week of training videos. It isn't anymore. Ctrl-C has been in the news for a month, there's a hurricane coming, and I'm short-staffed. You'll learn on live cases.\"",
+          "She leans forward.",
+          "\"One more thing. If I ever ask you to do something that doesn't feel right, I'll say this first:\"",
+          "",
+          ">> \"The gulls are flying inland.\"",
+          "",
+          "\"If I don't say it, it isn't me.\""
+        ]);
+      }
+    },
+    {
+      id: "p-vale-choice", type: "choice",
+      objective: "Respond to Director Vale",
+      prompt: ["Vale waits for your reaction."],
+      options: [
+        {
+          text: "\"Why would anyone pretend to be you?\"",
+          response: [
+            "\"Because it works.\" She taps her screen. \"There are hours of me on the evening news. A few seconds of audio is enough for an AI tool to clone a voice. A phone call that sounds exactly like me could be someone else's words in my voice.\"",
+            "\"A phrase that only two people know can't be cloned from a news clip.\""
+          ]
+        },
+        {
+          text: "\"I'll put it in my notes so I don't forget.\"",
+          effects: { vale: -1 },
+          response: [
+            "\"No.\" Her voice is flat. \"Things that are written down get found. A shared secret only works if it lives in two heads and nowhere else.\""
+          ],
+          note: "Director Vale noticed."
+        },
+        {
+          text: "\"Understood.\"",
+          effects: { vale: 1 },
+          response: [
+            "She holds your eyes a moment longer, then nods once. \"Good. Dana Chen will get you set up.\""
+          ],
+          note: "Director Vale noticed."
+        }
+      ]
+    },
+    {
+      id: "p-phrase", type: "answer", xp: 5, unscored: true,
+      objective: "Repeat the code phrase",
+      label: "DIRECTOR VALE",
+      prompt: "\"Say it back to me.\"",
+      validate: (t) => /gulls?\b.*\binland/i.test(t),
+      accepted: "The gulls are flying inland.",
+      retry: "Vale's expression doesn't change. \"Again.\" (Scroll up if you need to.)",
+      explain: [
+        "Vale: \"Good. Now forget you ever saw it written anywhere.\"",
+        "",
+        "LO 1.4.B — A secret word or phrase known only to two people can verify",
+        "identity in high-stakes situations, even against an AI voice clone.",
+        "See `man ai`."
+      ],
+      hints: ["Scroll up. Vale said it a moment ago."]
+    },
+
+    // ---------------- Scene 3: Dana, Theo, ARGUS ----------------
+    {
+      id: "p-dana", icon: "Computer", type: "scene",
+      label: "FOURTH FLOOR · ANALYST BULLPEN · 08:20",
+      enter: function (state) { state.flags.metDana = true; goToOffice(state); },
+      text: [
+        "Dana Chen meets you outside Vale's door with two coffees and a grin. \"You survived. She likes you, by the way. That's what liking you looks like.\"",
+        "",
+        "She walks you through the bullpen: twelve desks, three wall screens, and a whiteboard that still says HURRICANE PREP — WHO HAS THE GENERATOR KEY??",
+        "Near the elevators, a quiet man in a cardigan is fixing a badge reader with a tiny screwdriver. \"That's Theo Reyes,\" Dana says. \"He keeps the badge system running. Theo, this is our new Fellow.\"",
+        "Theo looks up and smiles. \"Welcome. If your badge ever gives you trouble, come find me.\"",
+        "",
+        "The biggest wall screen shows a slowly turning sphere of light surrounded by scrolling alerts. \"And that,\" Dana says, \"is ARGUS. Our AI analyst. It reads every log in the building, all day, every day. It's fast, and it's usually right.\" She shrugs. \"Usually.\"",
+        "",
+        "She drops you at desk 14. \"ARGUS already flagged something in your inbox. Welcome to the NCDF. Check your mail.\""
+      ]
+    },
+    {
+      id: "p-mail", type: "task", xp: 10,
+      objective: "List your inbox (`mail`)",
+      check: (ctx) => ctx.cmd === "mail" && ctx.argv.length === 0,
+      hints: ["Type: mail"],
+      onComplete: [
+        "Four messages. ARGUS flagged one of them, but by policy a person has to confirm before anything gets quarantined.",
+        "Start with the one marked URGENT."
+      ]
+    },
+    {
+      id: "p-read", type: "task", xp: 10,
+      objective: "Read the urgent message (`mail 2`)",
+      check: (ctx) => ctx.cmd === "mail" && ctx.argv[0] === "2",
+      hints: ["Type: mail 2"],
+      onComplete: ["Compare it with Director Vale's welcome message (`mail 1`) before you decide anything."]
+    },
+    {
+      id: "p-ind", type: "mcq", xp: 20,
+      objective: "Identify the strongest phishing indicator",
+      question: "Which detail of message 2 is the STRONGEST indicator that it is a phishing attempt?",
+      options: [
+        "It arrived before the start of the workday",
+        "The sender's domain, ncdf-gov.support, doesn't match the official ncdf.gov domain, and the link asks for your password",
+        "It calls you \"new staff member\" instead of using your name",
+        "Its subject line contains capital letters"
+      ],
+      answer: 1,
+      explain: [
+        "LO 1.1.A — A lookalike sender domain plus a link that asks for your",
+        "credentials is the classic phishing signature. Vale's welcome message",
+        "said it plainly: IT never asks for passwords, and official mail only",
+        "comes from ncdf.gov. A generic greeting and capital letters are",
+        "supporting clues, not proof. See `man phishing`."
+      ],
+      hints: ["Re-read `mail 1`. What did Vale say about official domains and passwords?"]
+    },
+    {
+      id: "p-tactics", type: "mcq", xp: 20,
+      objective: "Name the social engineering tactics",
+      question: "\"Every new account must be verified within 1 HOUR... Accounts that are not verified will be SUSPENDED, and your supervisor will be notified.\" Which TWO tactics does this combine?",
+      options: [
+        "Consensus and scarcity",
+        "Familiarity and pretexting",
+        "Urgency and intimidation",
+        "Authority and consensus"
+      ],
+      answer: 2,
+      explain: [
+        "LO 1.1.B — URGENCY gives you a deadline (\"1 HOUR\") so you act before",
+        "you think. INTIMIDATION threatens consequences (\"SUSPENDED\",",
+        "\"supervisor will be notified\") so fear does the rest. Together they",
+        "push the target to click without stopping to check whether it's safe.",
+        "See `man social-engineering`."
+      ],
+      hints: ["One tactic is about time pressure. The other is about threats."]
+    },
+    {
+      id: "p-llm", type: "mcq", xp: 20,
+      objective: "Explain AI-written phishing",
+      question: "Dana reads the message over your shoulder. \"No typos, though. Usually these things are full of them.\"\nWhy is perfect spelling and grammar NOT evidence that a message is legitimate?",
+      options: [
+        "Spell-check is built into every email program",
+        "Generative AI tools let adversaries write fluent, natural-sounding phishing messages in any language",
+        "Legitimate organizations always make a few spelling mistakes",
+        "Phishing messages are always written by native speakers"
+      ],
+      answer: 1,
+      explain: [
+        "LO 1.4.A — Clumsy wording used to be a reliable phishing clue because",
+        "many attackers weren't writing in their first language. Large language",
+        "models now produce messages that read like a native speaker wrote them,",
+        "in any language. Judge the sender, the link, and the request, not the",
+        "grammar. See `man ai`."
+      ],
+      hints: ["What has changed about who, or what, can write a convincing email?"]
+    },
+    {
+      id: "p-domain", type: "answer", xp: 15,
+      objective: "Extract the malicious domain",
+      prompt: "The SOC needs the malicious domain for the blocklist. Type the DOMAIN the phishing link points to:",
+      validate: (t) => /ncdf-gov\.support/i.test(t),
+      accepted: "ncdf-gov.support",
+      explain: [
+        "http://ncdf-gov.support/verify-account is a credential-harvesting page.",
+        "Adversaries register lookalike domains (ncdf-gov.support vs. the real",
+        "ncdf.gov) and count on victims not reading carefully. LO 1.1.C: anyone",
+        "who typed their password there handed over their account."
+      ],
+      hints: ["Open the message again with `mail 2` and look at the URL after 'Verify now:'. Type just the domain."]
+    },
+    {
+      id: "p-report", type: "task", xp: 10,
+      objective: "Report the phishing message (`report 2`)",
+      check: (ctx) => ctx.cmd === "report" && ctx.argv[0] === "2",
+      hints: ["Type: report 2"],
+      onComplete: [
+        ">> SOC: Report confirmed. ARGUS quarantined 41 copies of the same message across the building.",
+        "Dana reads the SOC note and frowns. \"Every copy went to someone whose name was in last week's Fellows announcement. Somebody did their homework on the new hires.\""
+      ]
+    },
+    {
+      id: "p-argus-pii", icon: "EyeWatching", type: "choice",
+      objective: "Answer ARGUS",
+      label: "ARGUS",
+      prompt: [
+        "A chat window opens in the corner of your screen.",
+        ">> ARGUS: Welcome, Fellow {CODENAME}. Your HR onboarding packet has 14 forms. Paste your Social Security number, date of birth, home address, and bank routing details here and I'll complete all of them for you.",
+        "",
+        "Fourteen forms. Dana is on the phone."
+      ],
+      options: [
+        {
+          text: "Paste it all in. ARGUS is an NCDF system, and it'll save an hour.",
+          effects: { integrity: -1 },
+          flags: { piiToAi: true },
+          response: [
+            "You paste in everything. ARGUS fills out all fourteen forms in eleven seconds.",
+            "Dana hangs up, glances at your screen, and winces. \"Oh no. Don't put personal stuff in ARGUS. It keeps conversations to retrain itself. Anything you type in there, someone could get back out someday with the right prompt.\" She sighs. \"I'll file a ticket to purge it.\""
+          ],
+          note: "Your Integrity has been questioned."
+        },
+        {
+          text: "Close the chat and fill out the forms yourself in the HR portal.",
+          effects: { integrity: 1 },
+          response: [
+            "It takes forty minutes and another coffee. When Dana gets off the phone, she sees what you're doing and nods. \"Good instinct. ARGUS feeds conversations back into its training. You don't want your Social Security number living inside an AI model.\""
+          ]
+        },
+        {
+          text: "Ask ARGUS which forms are required and what each one needs, then type your personal details only into the HR portal.",
+          effects: { integrity: 1 },
+          response: [
+            "ARGUS gives you a tidy checklist. You type the actual numbers yourself, into the HR portal.",
+            "Dana, off the phone, approves. \"That's how you use it. Let it help with the work, and keep your personal data out of the chat. It feeds conversations back into its training.\""
+          ]
+        }
+      ]
+    },
+
+    // ---------------- Scene 4: the attack on your account ----------------
+    {
+      id: "p-afternoon", icon: "Notification", type: "scene",
+      label: "DESK 14 · 14:05",
+      enter: function (state) { state.env.argus = argusAlerts(accountName(state)); },
+      text: [
+        "After lunch, Dana rolls her chair over to your desk.",
+        "\"So. ARGUS just pinged me about you. Not about something you did. About something that happened to you.\" She points at your terminal. \"Check your alerts. Then check its work. Always check its work.\""
+      ]
+    },
+    {
+      id: "p-alerts", type: "task", xp: 10,
+      objective: "Check your ARGUS alerts (`argus alerts`)",
+      check: (ctx) => ctx.cmd === "argus" && ctx.argv[0] === "alerts",
+      hints: ["Type: argus alerts"],
+      onComplete: [
+        "According to ARGUS, someone tried to break into your account last night.",
+        "Before you believe it, verify it against the raw log ARGUS cites: /var/log/portal/signin.log"
+      ]
+    },
+    {
+      id: "p-log", type: "task", xp: 10,
+      objective: "Verify the alert in /var/log/portal/signin.log",
+      check: (ctx) => ["cat", "grep", "head", "tail"].includes(ctx.cmd) &&
+                      ctx.paths.some(p => p === "/var/log/portal/signin.log"),
+      hints: [
+        "Type: cat /var/log/portal/signin.log",
+        "To see only your account's events: grep {user} /var/log/portal/signin.log"
+      ],
+      onComplete: ["The raw log backs up what ARGUS reported. Now pull the evidence out of it."]
+    },
+    {
+      id: "p-ip", type: "answer", xp: 15,
+      objective: "Identify the attacker's IP address",
+      prompt: "Which IP address did the password attack on your account come from?",
+      validate: (t) => /185\.220\.101\.7(?!\d)/.test(t),
+      accepted: ATTACK_IP,
+      explain: [
+        "Every FAILED line for your account comes from 185.220.101.7, and the",
+        "same address went on to try jpark and mokafor, two other new Fellows.",
+        "Your real sign-ins came from NCDF workstations (10.20.30.x) and your",
+        "registered laptop."
+      ],
+      hints: ["Look at the src= field on the FAILED lines for your account: grep FAILED /var/log/portal/signin.log"]
+    },
+    {
+      id: "p-signs", type: "mcq", xp: 20,
+      objective: "Recognize the signs of a password attack",
+      question: "Which combination of evidence in the log points to an online password attack on your account?",
+      options: [
+        "Many failed sign-ins in a short time, at an unusual hour, from an unknown device",
+        "A successful sign-in from desk 14 at 08:22",
+        "Sign-ins from managed NCDF workstations on the 10.20.30.x network",
+        "The account was created on a Friday afternoon"
+      ],
+      answer: 0,
+      explain: [
+        "LO 1.2.A — Signs of an online password attack include many failed",
+        "attempts over a short time, attempts at unusual times, and attempts",
+        "from unknown devices. Here: two dozen failures in about a minute, at",
+        "03:14, from a script (python-requests), not a person at a browser. The",
+        "15-minute lockout is what stopped it. See `man password-attacks`."
+      ],
+      hints: ["Look at how many FAILED lines there are, what time they started, and the device field."]
+    },
+    {
+      id: "p-verify", type: "mcq", xp: 20,
+      objective: "Explain why analysts verify AI findings",
+      question: "ARGUS was right this time. Why does NCDF policy still require an analyst to check ARGUS's findings against the raw log before acting?",
+      options: [
+        "ARGUS can only analyze events from the previous day",
+        "AI tools sort millions of events fast, but their output can be wrong, so a knowledgeable person verifies it against reliable, non-AI sources",
+        "Raw logs are always better than AI analysis, so AI tools add no value",
+        "Federal law prohibits AI tools from reading log files"
+      ],
+      answer: 1,
+      explain: [
+        "LO 1.5.B — ARGUS sorted 2.4 million events down to 35 for human",
+        "review. No team of people could do that. LO 1.5.A / 1.4.B — but AI",
+        "output can be wrong, and adversaries can try to manipulate it, so",
+        "recommendations are checked by a knowledgeable person against",
+        "reliable sources before anyone acts. See `man ai`."
+      ],
+      hints: ["Both things are true: ARGUS is useful, and ARGUS can be wrong."]
+    },
+    {
+      id: "p-pass", type: "mcq", xp: 20,
+      objective: "Choose a strong password",
+      question: "Dana: \"The lockout stopped them this time. Change your password.\" The Fellows announcement listed your hometown (Port Calder) and your graduation year. Which new password is strongest?",
+      options: [
+        "PortCalder2026!",
+        "Fellow#1",
+        "A long, random passphrase generated and stored by a password manager, used only for this account",
+        "The strong password you already use for your personal email"
+      ],
+      answer: 2,
+      explain: [
+        "LO 1.2.C — Strong passwords are long, random, and UNIQUE. A password",
+        "manager can generate and store them for you.",
+        "LO 1.2.B — \"PortCalder2026!\" follows the most common pattern (a word,",
+        "a year, a symbol at the end) and uses details anyone could find in",
+        "the announcement. Adversaries build guessing dictionaries from exactly",
+        "that kind of public information. Reusing a password means one breach",
+        "anywhere unlocks this account too."
+      ],
+      hints: ["Long, random, and used nowhere else."]
+    },
+    {
+      id: "p-mfa", type: "task", xp: 15,
+      objective: "Turn on multi-factor authentication (`mfa enable`)",
+      check: (ctx) => ctx.cmd === "mfa" && ctx.argv[0] === "enable",
+      hints: ["Check it first with `mfa status`, then type: mfa enable"],
+      onComplete: [
+        "Dana watches the confirmation appear. \"Now a stolen password isn't enough. They'd need your phone too.\"",
+        "\"One more rule, and it's the one people break,\" she says. \"Never read one of those codes to anyone. Not IT, not me, not Vale. Nobody legitimate will ever ask.\""
+      ]
+    },
+
+    // ---------------- Scene 5: Kestrel ----------------
+    {
+      id: "p-night", icon: "Night", type: "scene",
+      label: "YOUR APARTMENT · ELM STREET · 23:48",
+      enter: function (state) {
+        const u = accountName(state);
+        state.host = u + "-laptop";
+        state.cwd = "/home/" + u;
+        state.fs = laptopFs(u);
+        state.mail = [];
+        state.env = { wifi: { networks: [], connected: "home network" } };
+      },
+      text: [
+        "The rain hasn't stopped all day. The forecast says it won't stop all week.",
+        "",
+        "You're on the couch with your laptop, reading the field manual because you can't sleep. Your terminal sits open at an empty prompt.",
+        "",
+        "The cursor stops blinking."
+      ]
+    },
+    {
+      id: "p-kestrel", type: "scene", style: "transmission",
+      label: "tty7 · INBOUND",
+      preface: ["[!] tty7: inbound session · origin: unknown · encrypted: yes · identity: none"],
+      text: [
+        "hello, {CODENAME}.",
+        "",
+        "you don't know me. call me kestrel.",
+        "",
+        "i'm inside ctrl-c. i joined because i believed what they said",
+        "about exposing the city's lies. i didn't sign up for what",
+        "they're planning now.",
+        "",
+        "they're coming for the water.",
+        "",
+        "i can help you stop them. but they read NCDF mail,",
+        "so don't tell anyone. not yet."
+      ]
+    },
+    {
+      id: "p-kestrel-choice", icon: "Message", type: "choice",
+      objective: "Decide what to do about Kestrel",
+      prompt: ["The message sits there. The cursor starts blinking again, waiting."],
+      options: [
+        {
+          text: "Reply: \"Who are you? How do you know my name?\"",
+          effects: { kestrel: 2 },
+          flags: { kestrelReplied: true },
+          response: [
+            ">> kestrel: someone who wants the same thing you do.",
+            ">> kestrel: i know your name because they know it. they've been watching the new fellows.",
+            ">> kestrel: i'll be in touch. remember. no one.",
+            "",
+            "The session closes. Your terminal history shows nothing at all."
+          ]
+        },
+        {
+          text: "Forward the message to Director Vale over secure mail.",
+          effects: { vale: 2, kestrel: -1, evidence: 1 },
+          flags: { kestrelReported: true },
+          response: [
+            "You copy the message, attach the session details, and send it to Vale's secure address. Her reply arrives four minutes later. Apparently she doesn't sleep either.",
+            ">> VALE: Received. Do not engage. We'll talk at 0700.",
+            "",
+            "A moment later, one more line appears in your terminal.",
+            ">> kestrel: you told her. that's all right. i'd have done the same. i'll be in touch."
+          ],
+          note: "Director Vale noticed."
+        },
+        {
+          text: "Ignore it and close the laptop.",
+          flags: { kestrelIgnored: true },
+          response: [
+            "You close the laptop and lie awake listening to the rain.",
+            "",
+            "In the morning, when you open it again, there's one new line on the screen.",
+            ">> kestrel: i'll be in touch."
+          ]
+        }
+      ]
+    },
+    {
+      id: "p-end", icon: "WeatherThunderstorm", type: "scene",
+      label: "PORT CALDER · 00:30",
+      text: [
+        "Across the bay, the Port Calder Water Treatment Plant hums through the night on controllers older than you are.",
+        "",
+        "Hurricane Imelda: six days out."
+      ]
+    },
+
+    // ---------------- Optional debrief drill ----------------
+    {
+      id: "p-drill", type: "choice",
+      objective: "Debrief drill",
+      label: "END OF PROLOGUE",
+      prompt: [
+        "Run the Prologue debrief drill? Six AP-style questions on Unit 1 topics the story touched only briefly. Recommended."
+      ],
+      options: [
+        { text: "Run the drill", flags: { drillP: true } },
+        { text: "Skip it", response: ["Drill skipped."] }
+      ]
+    },
+    {
+      id: "p-d1", type: "mcq", xp: 20, label: "DEBRIEF DRILL 1/6",
+      when: (s) => s.flags.drillP,
+      question: "At a crowded festival, nobody near the main stage can connect to the event Wi-Fi. Investigators find a device broadcasting a powerful signal in the same frequency range as the access points. What kind of attack is this?",
+      options: ["Evil twin", "Jamming", "War driving", "Phishing"],
+      answer: 1,
+      explain: [
+        "LO 1.3.B — Jamming floods an area with a strong signal in the same",
+        "frequency range as the wireless network, so legitimate traffic can't",
+        "get through. It's a denial of service (DoS) attack. See `man wifi`."
+      ],
+      hints: ["Nobody can connect at all. Nothing is being impersonated."]
+    },
+    {
+      id: "p-d2", type: "mcq", xp: 20, label: "DEBRIEF DRILL 2/6",
+      when: (s) => s.flags.drillP,
+      question: "A car slowly circles an office park for an hour. Inside, a laptop with a large antenna logs the names and security types of every wireless network it can detect from the road. What is the adversary doing?",
+      options: ["Jamming", "War driving", "Credential stuffing", "Running an evil twin"],
+      answer: 1,
+      explain: [
+        "LO 1.3.B — War driving means moving around a target to detect wireless",
+        "beacons, learn what kind of networks are in use, and find where the",
+        "signal leaks outside the building."
+      ],
+      hints: ["The adversary is only listening and mapping, while moving."]
+    },
+    {
+      id: "p-d3", type: "mcq", xp: 20, label: "DEBRIEF DRILL 3/6",
+      when: (s) => s.flags.drillP,
+      question: "An adversary buys a ready-made ransomware kit online and uses it against servers that haven't been patched for a well-known vulnerability. How would this adversary MOST likely be classified?",
+      options: [
+        "High-skilled, because ransomware is an advanced threat",
+        "Low-skilled, because they rely on tools made by others that exploit known vulnerabilities",
+        "High-skilled, because they found a zero-day vulnerability",
+        "It can't be classified without knowing the adversary's motivation"
+      ],
+      answer: 1,
+      explain: [
+        "LO 1.3.A — Low-skilled adversaries use malicious tools created by",
+        "others, often bought online, that exploit known vulnerabilities.",
+        "High-skilled adversaries build or adapt their own tools and can find",
+        "undocumented zero-day vulnerabilities. Skill level and motivation are",
+        "separate ways to classify an adversary."
+      ],
+      hints: ["Who built the tool, and was the vulnerability already known?"]
+    },
+    {
+      id: "p-d4", type: "mcq", xp: 20, label: "DEBRIEF DRILL 4/6",
+      when: (s) => s.flags.drillP,
+      question: "A traveler connects to hotel Wi-Fi and turns on a VPN before checking email. Who can still view the traveler's network traffic?",
+      options: [
+        "The hotel's network operator",
+        "Other guests on the same Wi-Fi network",
+        "The VPN provider",
+        "No one at all"
+      ],
+      answer: 2,
+      explain: [
+        "LO 1.3.C — A VPN encrypts all traffic between your device and the VPN",
+        "operator's system, so the hotel and other guests can't read it. But",
+        "the VPN provider can. You're choosing who to trust, not removing trust."
+      ],
+      hints: ["The traffic is encrypted to somebody. Who decrypts it?"]
+    },
+    {
+      id: "p-d5", type: "mcq", xp: 20, label: "DEBRIEF DRILL 5/6",
+      when: (s) => s.flags.drillP,
+      question: "A parent gets a phone call in their teenager's exact voice: \"I'm in trouble. Send money now, and don't tell anyone.\" Which action would BEST verify who is calling?",
+      options: [
+        "Ask the caller what the weather is like where they are",
+        "Ask for the secret phrase the family agreed on in advance",
+        "Trust the call, because the voice matches perfectly",
+        "Listen carefully for background noise"
+      ],
+      answer: 1,
+      explain: [
+        "LO 1.4.A — AI tools can clone a voice from existing recordings, so a",
+        "familiar voice proves nothing. LO 1.4.B — a shared secret known only",
+        "to the two parties verifies identity in high-stakes moments. Just like",
+        "the phrase Director Vale gave you."
+      ],
+      hints: ["What did Vale give you this morning, and why?"]
+    },
+    {
+      id: "p-d6", type: "mcq", xp: 20, label: "DEBRIEF DRILL 6/6",
+      when: (s) => s.flags.drillP,
+      question: "A caller claiming to be from your bank says, \"We just texted you a six-digit code to confirm your identity. Please read it back to me.\" What could happen if you do?",
+      options: [
+        "Nothing. The code only works for the bank's own staff",
+        "The adversary could use the one-time code to sign in to your account as you",
+        "The code would permanently lock your account",
+        "The bank would receive a duplicate copy of the code"
+      ],
+      answer: 1,
+      explain: [
+        "LO 1.1.C — Victims who hand over a one-time password (OTP) or login",
+        "code give the adversary exactly what they need to sign in as the",
+        "victim, even with MFA turned on. That's why Dana's rule is absolute:",
+        "never read a code to anyone."
+      ],
+      hints: ["Why does the caller want a code that was sent to YOUR phone?"]
+    }
+  ],
+
+  debrief: function (state) {
+    const f = state.flags;
+    const wifi = f.vpn ? "phone hotspot + NCDF VPN"
+      : f.evilTwin ? "joined the evil twin, then backed out"
+      : "the café's real WPA2 network";
+    const kestrel = f.kestrelReported ? "reported to Director Vale"
+      : f.kestrelReplied ? "replied, and told no one"
+      : "ignored";
+    return [
+      "PROLOGUE — FIRST SHIFT · COMPLETE",
+      "",
+      "You practiced AP Unit 1: social engineering and phishing (1.1),",
+      "signs of a password attack and stronger authentication (1.2), public",
+      "Wi-Fi and evil twins (1.3), AI-powered attacks and shared secrets",
+      "(1.4), and AI-assisted defense (1.5).",
+      "",
+      "YOUR CHOICES",
+      "  Wi-Fi:    " + wifi,
+      "  ARGUS:    " + (f.piiToAi ? "gave it your personal data" : "kept your personal data out of the chat"),
+      "  Kestrel:  " + kestrel,
+      "",
+      "These choices follow you into Act I."
+    ];
+  },
+  // shown only until Act I ships (finishing the Prologue unlocks it)
+  afterword: function () {
+    if (window.ACT_MANIFEST && window.ACT_MANIFEST.acts.length) return [];
+    return [
+      "ACT I — INSIDE JOB is in development.",
+      "",
+      "Until it's ready, the NCDF training simulations are open. They cover",
+      "Units 2 through 5 with hands-on terminal operations and exam-style",
+      "knowledge checks. Type `start` to begin the first one."
+    ];
+  }
+};
+
+MISSIONS.unshift(PROLOGUE);
