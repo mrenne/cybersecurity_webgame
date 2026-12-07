@@ -40,6 +40,13 @@
         <ul id="sb-objectives"></ul>
       </div>
 
+      <div class="card map-card" id="sb-map" role="button" tabindex="0" aria-label="Open the Port Calder map">
+        <h3><img class="ico" src="assets/icons/Location.png" alt="">PORT CALDER<span class="map-open">MAP</span></h3>
+        <div id="sb-mapart"></div>
+        <div class="sb-row"><span>You are here</span><b id="sb-here">—</b></div>
+        <div class="sb-row" id="sb-storm-row" hidden><span>Hurricane Imelda</span><b id="sb-storm">—</b></div>
+      </div>
+
       <div class="card">
         <h3><img class="ico" src="assets/icons/Shield.png" alt="">STANDING</h3>
         <div class="sb-row"><span>Director Vale</span><b id="sb-vale">—</b></div>
@@ -85,6 +92,7 @@
   <script src="story.js"></script>
   <script src="acts/manifest.js"></script>
   <script src="assets/characters/characters.js"></script>
+  <script src="assets/map/map-data.js"></script>
   <script src="game.js"></script>
   <script>
     // keep the two AP-score readouts in sync

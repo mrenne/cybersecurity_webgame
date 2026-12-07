@@ -89,6 +89,9 @@ can play each act as they reach that unit during the year.
 - `assets/characters/` — character portraits shown beside the terminal,
   built from the recipes in `characters/cast.json` by
   `python tools/make-characters.py <path-to-2d-character-creator>`
+- `assets/map/map-data.js` — Port Calder coastlines and rivers for the in-game
+  map (`map` command or the sidebar), traced by `python tools/make-map.py`
+  from the land/water sample in `map/calder-bay.fmg.json`
 - `missions.js` — field-manual entries and the training simulations
 - `STORY.md` — spoiler-free story overview
 - `ap-cybersecurity-course-and-exam-description.pdf` — the official College
@@ -113,3 +116,7 @@ can play each act as they reach that unit during the year.
 - Character art: [2D Character Creator](https://github.com/pjanaya/2d-character-creator)
   by Pablo Anaya, MIT License (Copyright (c) 2020 Pablo Anaya). Portraits in
   `assets/characters/` are assembled from its parts.
+- Map geography: [Fantasy Map Generator](https://github.com/Azgaar/Fantasy-Map-Generator)
+  by Max Haniyeu (Azgaar), MIT License. Port Calder's coastline and rivers
+  come from a map it generated (seed and settings in `map/calder-bay.fmg.json`;
+  license in `assets/map/`).

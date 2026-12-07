@@ -1,0 +1,30 @@
+{
+  "about": "Geography for the Port Calder map, sampled from a map made with Azgaar's Fantasy Map Generator v1.161.0 (MIT License, https://github.com/Azgaar/Fantasy-Map-Generator). Its license allows derivative works, including maps and map images. Build the game's map data with: python tools/make-map.py",
+  "generator": {
+    "url": "https://azgaar.github.io/Fantasy-Map-Generator/",
+    "seed": "119537582",
+    "template": "peninsula",
+    "points": 50000,
+    "width": 1600,
+    "height": 900
+  },
+  "crop": { "x": 560, "y": 340, "width": 320, "height": 240 },
+  "mask": {
+    "about": "1 bit per map pixel, row-major, least significant bit first; 1 = land, 0 = water (sea or lake). gzip, then base64.",
+    "data": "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"
+  },
+  "rivers": {
+    "about": "River courses through generator cells, in full-map coordinates (x1, y1, x2, y2, ...), with the generator's width.",
+    "list": [
+      { "w": 0.13, "pts": [788,707,792,706,792,700,793,697,795,689,803,685,809,680,810,675,813,667,806,662,806,659,809,653,803,646,797,641,791,642,788,636,785,631,787,625,784,620,779,615,783,609,780,605,779,598,775,597,774,594,774,589,778,585,777,579,776,572,778,568,773,564] },
+      { "w": 0.1, "pts": [641,523,645,525,651,523,659,524,661,521,659,516,662,517,664,515,671,517,674,517,679,523,678,527,684,527] },
+      { "w": 0.08, "pts": [633,418,632,414,630,411,630,407,626,399,617,396,616,393] },
+      { "w": 0.07, "pts": [667,508,675,508,678,502,683,501,688,500] },
+      { "w": 0.06, "pts": [787,332,793,335,796,340,804,342,807,344,811,343,818,343,826,339] },
+      { "w": 0.06, "pts": [775,357,779,361,782,370,787,371,790,366,796,365,799,374,799,377,798,382,798,387] },
+      { "w": 0.06, "pts": [642,409,634,404,629,399,628,393,629,389,631,389,629,386,625,383,624,382] },
+      { "w": 0.06, "pts": [749,353,746,356,749,363,751,368,752,375,752,381,755,384,750,390,746,394] },
+      { "w": 0.06, "pts": [610,436,606,431,600,433,599,438] }
+    ]
+  }
+}

@@ -213,6 +213,23 @@ function goToOffice(state) {
   state.env.portal = true;
 }
 
+// ---------------- Port Calder map ----------------
+// x, y in map units (320 x 240, see assets/map/map-data.js). A step with
+// `place` moves you there and puts it on your map; `reveal` adds places you
+// learn about without going there.
+const PLACES = {
+  cafe:   { name: "Grindhouse Café", where: "14 Wharf St", x: 96, y: 152 },
+  office: { name: "NCDF Field Office", where: "200 Harbor Ave", x: 120, y: 138 },
+  home:   { name: "Your apartment", where: "Elm St", x: 60, y: 165 },
+  plant:  { name: "Water Treatment Plant", where: "East Shore", x: 265, y: 136 }
+};
+const MAP_LABELS = [
+  { text: "CALDER BAY", x: 196, y: 166, water: true },
+  { text: "PORT CALDER", x: 66, y: 192 },
+  { text: "EAST SHORE", x: 292, y: 178 },
+  { text: "NORTH POINT", x: 226, y: 30 }
+];
+
 const PROLOGUE = {
   id: "p0",
   kind: "chapter",
@@ -220,6 +237,7 @@ const PROLOGUE = {
   titleCard: ["PROLOGUE", "FIRST SHIFT"],
   unit: 1,
   tagline: "Unit 1 · Introduction to Security",
+  storm: 6,                 // Hurricane Imelda: days until landfall
   briefing: [
     "Port Calder. Monday. Your first day in the NCDF Fellows Program.",
     "Hurricane Imelda is six days out.",
@@ -239,7 +257,7 @@ const PROLOGUE = {
 
     // ---------------- Scene 1: the café ----------------
     {
-      id: "p-cafe", icon: "CoffeeMug", type: "scene",
+      id: "p-cafe", icon: "CoffeeMug", type: "scene", place: "cafe",
       label: "GRINDHOUSE CAFÉ · WHARF STREET · MONDAY 07:12",
       text: [
         "Rain streaks the front window of the Grindhouse Café. You have a dark roast, a bagel you're too nervous to eat, and an hour and forty-eight minutes until your first day in the NCDF Fellows Program.",
@@ -340,7 +358,7 @@ const PROLOGUE = {
 
     // ---------------- Scene 2: Director Vale ----------------
     {
-      id: "p-vale", icon: "IDcard", type: "scene",
+      id: "p-vale", icon: "IDcard", type: "scene", place: "office",
       cast: { left: "vale" },
       label: "NCDF PORT CALDER FIELD OFFICE · 200 HARBOR AVE · 07:56",
       enter: function (state) { state.flags.metVale = true; },
@@ -702,7 +720,7 @@ const PROLOGUE = {
 
     // ---------------- Scene 5: Kestrel ----------------
     {
-      id: "p-night", icon: "Night", type: "scene",
+      id: "p-night", icon: "Night", type: "scene", place: "home",
       label: "YOUR APARTMENT · ELM STREET · 23:48",
       enter: function (state) {
         const u = accountName(state);
@@ -782,7 +800,7 @@ const PROLOGUE = {
       ]
     },
     {
-      id: "p-end", icon: "WeatherThunderstorm", type: "scene",
+      id: "p-end", icon: "WeatherThunderstorm", type: "scene", reveal: ["plant"],
       label: "PORT CALDER · 00:30",
       text: [
         "Across the bay, the Port Calder Water Treatment Plant hums through the night on controllers older than you are.",

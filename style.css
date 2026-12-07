@@ -537,3 +537,78 @@ aside {
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
 }
+
+/* ---------- Port Calder map ---------- */
+.map-card { cursor: pointer; }
+.map-card:hover, .map-card:focus-visible { box-shadow: 0 0 0 1px var(--ring-strong); outline: none; }
+.map-card .map-open { margin-left: auto; letter-spacing: 2px; color: var(--text-4); }
+.map-card:hover .map-open { color: var(--text-2); }
+.map-card.fresh { animation: map-fresh 1.6s ease-out; }
+@keyframes map-fresh { 0% { box-shadow: 0 0 0 2px var(--ring-strong); } 100% { box-shadow: 0 0 0 1px transparent; } }
+.sb-row[hidden] { display: none; }
+#sb-mapart { margin-bottom: 10px; border-radius: var(--radius-sm); overflow: hidden; line-height: 0; }
+
+.map-svg { display: block; width: 100%; height: auto; }
+.m-water { fill: #262626; }
+.m-grid { stroke: rgba(246, 246, 246, .05); stroke-width: .3; fill: none; }
+.m-land { fill: #434343; stroke: rgba(246, 246, 246, .45); stroke-width: .5; }
+.mini .m-land { stroke-width: .8; }
+.m-river { fill: none; stroke: #2f2f2f; stroke-linecap: round; stroke-linejoin: round; }
+.m-label { font-family: var(--sans); font-size: 5px; letter-spacing: 1.6px; fill: var(--text-4); text-anchor: middle; font-weight: 600; }
+.m-label.water { fill: #4c4c4c; font-size: 6.5px; letter-spacing: 3px; }
+.m-dot { fill: var(--text-2); stroke: #262626; stroke-width: .8; }
+.m-place.here .m-dot { fill: var(--warn); }
+.m-pulse { fill: none; stroke: var(--warn); stroke-width: .8; transform-box: fill-box; transform-origin: center; animation: map-pulse 2s ease-out infinite; }
+@keyframes map-pulse { 0% { transform: scale(.6); opacity: 1; } 100% { transform: scale(2.6); opacity: 0; } }
+.m-pname { font-family: var(--sans); font-size: 5.4px; font-weight: 600; fill: var(--text); paint-order: stroke; stroke: #262626; stroke-width: 1.6px; stroke-linejoin: round; }
+
+.map-tag {
+  margin-left: auto;
+  display: inline-flex; align-items: center; gap: 5px;
+  background: none; border: 1px solid var(--ring); border-radius: 999px;
+  color: var(--text-3); font: inherit; letter-spacing: 2px; padding: 3px 10px 3px 7px; cursor: pointer;
+}
+.map-tag:hover, .map-tag:focus-visible { color: var(--text); border-color: var(--ring-strong); outline: none; }
+.map-tag img.ico { width: 12px; height: 12px; }
+
+.map-overlay {
+  position: fixed; inset: 0; z-index: 50;
+  display: flex; align-items: center; justify-content: center;
+  padding: 24px; background: rgba(8, 10, 9, .72);
+  animation: rise .18s ease-out;
+}
+.map-overlay[hidden] { display: none; }
+.map-panel { width: min(1120px, 100%); max-height: 100%; overflow: auto; padding: 18px 22px 14px; background: var(--panel); }
+.map-head { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; flex-wrap: wrap; }
+.map-head h2 { display: flex; align-items: center; gap: 9px; font-size: 12px; letter-spacing: 3px; color: var(--text-2); font-weight: 600; }
+.map-head h2 img.ico, .map-storm img.ico { width: 16px; height: 16px; opacity: .8; }
+.map-storm { display: inline-flex; align-items: center; gap: 7px; font-size: 10.5px; letter-spacing: 2px; color: var(--warn); font-weight: 600; }
+.map-storm[hidden] { display: none; }
+.map-close {
+  margin-left: auto; background: none; border: 1px solid var(--ring); border-radius: 999px;
+  color: var(--text-3); font: 600 10.5px var(--sans); letter-spacing: 2px; padding: 5px 12px; cursor: pointer;
+}
+.map-close:hover, .map-close:focus-visible { color: var(--text); border-color: var(--ring-strong); outline: none; }
+.map-body { display: flex; gap: 20px; align-items: flex-start; }
+.map-art { flex: 1; min-width: 0; border-radius: var(--radius-sm); overflow: hidden; line-height: 0; }
+.map-side { width: 220px; flex-shrink: 0; }
+.map-side h3 { font-size: 10.5px; letter-spacing: 2.5px; color: var(--text-3); margin-bottom: 10px; font-weight: 600; }
+.map-list { list-style: none; }
+.map-list li { padding: 7px 0 7px 18px; position: relative; border-bottom: 1px solid rgba(246, 246, 246, .07); }
+.map-list li::before { content: ""; position: absolute; left: 2px; top: 13px; width: 7px; height: 7px; border-radius: 50%; background: var(--text-2); }
+.map-list li.here::before { background: var(--warn); }
+.map-list li.none::before { display: none; }
+.map-list b { display: block; font-size: 13px; color: var(--text); font-weight: 600; }
+.map-list span { font-size: 12px; color: var(--text-3); }
+.map-list li.here span { color: var(--warn); }
+.map-fog { margin-top: 14px; font-size: 12px; color: var(--text-4); line-height: 1.5; }
+.map-credit { margin-top: 10px; font-size: 10.5px; color: var(--text-4); letter-spacing: .5px; }
+
+@media (max-width: 760px) {
+  .map-overlay { padding: 10px; }
+  .map-panel { padding: 14px 14px 10px; }
+  .map-body { flex-direction: column; }
+  .map-side { width: 100%; }
+  .map-svg.full .m-pname { font-size: 9px; stroke-width: 2.4px; }
+  .map-svg.full .m-label { font-size: 7px; }
+}

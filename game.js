@@ -46,6 +46,7 @@
     missionActive: false,
     story: { vale: 0, dana: 0, kestrel: 0, integrity: 0, evidence: 0, impact: 0 },
     flags: {},
+    map: { here: null, seen: [], storm: null, taught: false },   // Port Calder map
     pending: null,          // continuation while waiting for Enter
     typing: null            // typewriter control
   };
@@ -58,7 +59,7 @@
       agent: state.agent, xp: state.xp, scoredTotal: state.scoredTotal,
       scoredFirstTry: state.scoredFirstTry, unitStats: state.unitStats,
       completed: state.completed, keys: state.keys,
-      story: state.story, flags: state.flags,
+      story: state.story, flags: state.flags, map: state.map,
       missionActive: state.missionActive,
       missionId: state.missionActive && cur() ? cur().id : null,
       checkpoint: state.checkpoint
@@ -75,6 +76,7 @@
         scoredFirstTry: d.scoredFirstTry || 0, unitStats: d.unitStats || {},
         completed: d.completed || [], keys: d.keys || {},
         story: Object.assign({}, state.story, d.story || {}), flags: d.flags || {},
+        map: Object.assign({}, state.map, d.map || {}),
         missionActive: false,
         savedMissionId: d.missionActive ? d.missionId : null,
         checkpoint: d.checkpoint === undefined ? -1 : d.checkpoint
@@ -334,6 +336,7 @@
     setCast(opts.cast);
     setSpeaker(null);
     const log = makeBlock("scene " + (opts.cls || ""), opts.label, opts.icon);
+    if (opts.place) mapTag(log);
     const beats = arr.filter(t => t !== "").map(t => {
       const b = parseTagged(t);
       b.raw = t;
@@ -365,6 +368,158 @@
       waitContinue(next, true);
     }
     next();
+  }
+
+  // ---------------- Port Calder map ----------------
+  // Geography from Azgaar's Fantasy Map Generator (assets/map/map-data.js);
+  // places come from the story (PLACES). Places appear once you've been
+  // there (or heard about them), and the pulse marks where you are now.
+  const GEO = window.MAP_GEO || null;
+  const PLACE_INFO = typeof PLACES !== "undefined" ? PLACES : {};
+  const MAP_TEXT = typeof MAP_LABELS !== "undefined" ? MAP_LABELS : [];
+
+  function mapSvg(full) {
+    const W = GEO.width, H = GEO.height;
+    let s = '<svg class="map-svg' + (full ? " full" : " mini") + '" viewBox="0 0 ' + W + " " + H +
+      '" role="img" aria-label="Map of Port Calder' + (state.map.here && PLACE_INFO[state.map.here]
+        ? ". You are at " + esc(PLACE_INFO[state.map.here].name) : "") + '">';
+    s += '<rect class="m-water" width="' + W + '" height="' + H + '"/>';
+    if (full) {
+      let g = "";
+      for (let x = 20; x < W; x += 20) g += "M" + x + " 0V" + H;
+      for (let y = 20; y < H; y += 20) g += "M0 " + y + "H" + W;
+      s += '<path class="m-grid" d="' + g + '"/>';
+    }
+    s += '<path class="m-land" fill-rule="evenodd" d="' + GEO.land.join("") + '"/>';
+    GEO.rivers.forEach(r => {
+      s += '<path class="m-river" d="' + r.d + '" stroke-width="' + (0.5 + r.w * 6).toFixed(2) + '"/>';
+    });
+    if (full) MAP_TEXT.forEach(l => {
+      s += '<text class="m-label' + (l.water ? " water" : "") + '" x="' + l.x + '" y="' + l.y + '">' + esc(l.text) + "</text>";
+    });
+    state.map.seen.forEach(id => {
+      const p = PLACE_INFO[id];
+      if (!p) return;
+      const here = id === state.map.here;
+      s += '<g class="m-place' + (here ? " here" : "") + '">';
+      if (here) s += '<circle class="m-pulse" cx="' + p.x + '" cy="' + p.y + '" r="' + (full ? 4 : 6) + '"/>';
+      s += '<circle class="m-dot" cx="' + p.x + '" cy="' + p.y + '" r="' + (full ? 2.6 : 4.5) + '"/>';
+      if (full) {
+        const right = p.x > W * 0.62;
+        s += '<text class="m-pname" x="' + (right ? p.x - 5 : p.x + 5) + '" y="' + (p.y + 2) +
+          '" text-anchor="' + (right ? "end" : "start") + '">' + esc(p.name) + "</text>";
+      }
+      s += "</g>";
+    });
+    return s + "</svg>";
+  }
+
+  function stormText() {
+    const d = state.map.storm;
+    if (d === null || d === undefined) return null;
+    return d <= 0 ? "Landfall" : d === 1 ? "1 day out" : d + " days out";
+  }
+
+  // build the full-map dialog once
+  const mapEl = document.createElement("div");
+  mapEl.className = "map-overlay";
+  mapEl.hidden = true;
+  mapEl.innerHTML =
+    '<div class="map-panel panel" role="dialog" aria-modal="true" aria-labelledby="map-title">' +
+      '<div class="map-head">' +
+        '<h2 id="map-title">' + icon("Map") + "<span>PORT CALDER · FIELD MAP</span></h2>" +
+        '<span class="map-storm">' + icon("WeatherThunderstorm") + "<span></span></span>" +
+        '<button type="button" class="map-close" aria-label="Close map">ESC</button>' +
+      "</div>" +
+      '<div class="map-body"><div class="map-art"></div>' +
+        '<div class="map-side"><h3>PLACES</h3><ul class="map-list"></ul>' +
+        '<p class="map-fog">More of the city appears as you visit it.</p></div>' +
+      "</div>" +
+      '<div class="map-credit">Geography made with Azgaar\'s Fantasy Map Generator (MIT License).</div>' +
+    "</div>";
+  document.body.appendChild(mapEl);
+  mapEl.addEventListener("click", (e) => { if (e.target === mapEl) closeMap(); });
+  mapEl.querySelector(".map-close").addEventListener("click", closeMap);
+  document.addEventListener("keydown", (e) => {
+    if (!mapEl.hidden && (e.key === "Escape" || (e.key === "Enter" && e.target !== inputEl))) { e.preventDefault(); closeMap(); }
+  });
+
+  function mapOpen() { return !mapEl.hidden; }
+  function openMap() {
+    if (!GEO) return plain("map: map data not found (assets/map/map-data.js).", "err");
+    mapEl.querySelector(".map-art").innerHTML = mapSvg(true);
+    const storm = stormText();
+    const st = mapEl.querySelector(".map-storm");
+    st.hidden = !storm;
+    if (storm) st.querySelector("span").textContent = "HURRICANE IMELDA · " + storm.toUpperCase();
+    const list = mapEl.querySelector(".map-list");
+    list.innerHTML = "";
+    state.map.seen.forEach(id => {
+      const p = PLACE_INFO[id];
+      if (!p) return;
+      const li = document.createElement("li");
+      if (id === state.map.here) li.className = "here";
+      li.innerHTML = "<b>" + esc(p.name) + "</b><span>" + esc(p.where) +
+        (id === state.map.here ? " · you are here" : "") + "</span>";
+      list.appendChild(li);
+    });
+    if (!list.children.length) list.innerHTML = '<li class="none"><span>Nowhere yet.</span></li>';
+    mapEl.hidden = false;
+    mapEl.querySelector(".map-close").focus();
+  }
+  function closeMap() {
+    if (mapEl.hidden) return;
+    mapEl.hidden = true;
+    inputEl.focus();
+  }
+
+  const mapCard = document.getElementById("sb-map");
+  if (mapCard) {
+    mapCard.addEventListener("click", openMap);
+    mapCard.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openMap(); }
+    });
+  }
+
+  function updateMap() {
+    const art = document.getElementById("sb-mapart");
+    if (!art || !GEO) return;
+    art.innerHTML = mapSvg(false);
+    const p = PLACE_INFO[state.map.here];
+    document.getElementById("sb-here").textContent = p ? p.name : "—";
+    const storm = stormText();
+    document.getElementById("sb-storm-row").hidden = !storm;
+    if (storm) document.getElementById("sb-storm").textContent = storm;
+  }
+
+  // a step can move you somewhere (place) or put places on the map (reveal)
+  function mapStep(step) {
+    let added = false;
+    const add = id => {
+      if (PLACE_INFO[id] && !state.map.seen.includes(id)) { state.map.seen.push(id); added = true; }
+    };
+    if (step.place) { add(step.place); state.map.here = step.place; }
+    (step.reveal || []).forEach(add);
+    if (!added) return;
+    const card = document.getElementById("sb-map");
+    if (card) { card.classList.remove("fresh"); void card.offsetWidth; card.classList.add("fresh"); }
+    if (!state.map.taught && GEO) {
+      state.map.taught = true;
+      line(icon("Location") + "<span>New place on your map. Type <b>map</b> or click the map in the sidebar.</span>", "note map-note");
+    }
+  }
+
+  // a small MAP button on a scene's label
+  function mapTag(wrap) {
+    const lab = wrap && wrap.querySelector(".block-label");
+    if (!lab || !GEO) return;
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "map-tag";
+    b.innerHTML = icon("Location") + "MAP";
+    b.setAttribute("aria-label", "Open the map");
+    b.addEventListener("click", (e) => { e.stopPropagation(); openMap(); });
+    lab.appendChild(b);
   }
 
   function echoCommand(cmdText) {
@@ -449,7 +604,7 @@
           "  SECURITY     chmod <mode> <file> · sha256sum <file...> · mfa status|enable",
           "  COMMS        mail [n] · report <n> · argus alerts",
           "  REFERENCE    man <topic> · man (list topics)",
-          "  GAME         brief · chapters · start · score · hint · clear · reset",
+          "  GAME         brief · chapters · start · score · hint · map · clear · reset",
         ], "dim2");
       }
     },
@@ -727,6 +882,7 @@
         })();
       }
     },
+    map: { desc: "open the Port Calder map", run: function () { openMap(); } },
     brief: {
       desc: "review current objectives",
       run: function () {
@@ -988,6 +1144,7 @@
     state.stepIdx = -1;
     state.missionActive = true;
     applyDefaults(m, idx);
+    if (m.storm !== undefined) state.map.storm = m.storm;
     setupEnv(m);
     refreshPrompt();
     line("", "");
@@ -1033,6 +1190,7 @@
     if (state.stepIdx >= m.steps.length) return finishMission();
     const step = m.steps[state.stepIdx];
     if (step.enter) step.enter(state);
+    mapStep(step);
     state.checkpoint = state.stepIdx;
     save();
     presentStep(step);
@@ -1071,10 +1229,11 @@
       return;
     }
     if (hasPortraits(step.cast)) {
-      playLines(text, { cast: step.cast, label: step.label, icon: step.icon, cls: step.style }, nextStep);
+      playLines(text, { cast: step.cast, label: step.label, icon: step.icon, cls: step.style, place: step.place }, nextStep);
       return;
     }
-    prose(text, step.label, step.style, step.icon);
+    const wrap = prose(text, step.label, step.style, step.icon);
+    if (step.place) mapTag(wrap);
     waitContinue(nextStep);
   }
 
@@ -1352,6 +1511,7 @@
     return "Neutral";
   }
   function updateSidebar() {
+    updateMap();
     document.getElementById("sb-agent").textContent = state.agent || "—";
     document.getElementById("sb-rank").textContent = rank();
     document.getElementById("sb-xp").textContent = state.xp + " XP";
@@ -1422,6 +1582,9 @@
       afterLogin(false);
       return;
     }
+
+    // the map opens over anything without changing what the game is waiting for
+    if (/^map$/i.test(text)) { openMap(); return; }
 
     if (state.mode === "continue") {
       // a command skips the rest of a staged conversation (it stays in the feed)
