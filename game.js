@@ -51,7 +51,9 @@
     typing: null            // typewriter control
   };
 
-  const RANKS = ["FELLOW", "JUNIOR ANALYST", "ANALYST", "FIELD ANALYST", "AGENT", "SPECIALIST"];
+  // XP needed for each rank. The Prologue and the training are worth 715 XP in
+  // all; raise the upper ranks as new acts add more.
+  const RANKS = [["FELLOW", 0], ["JUNIOR ANALYST", 100], ["ANALYST", 250], ["FIELD ANALYST", 400], ["AGENT", 525], ["SPECIALIST", 650]];
 
   // ---------------- persistence ----------------
   function save() {
@@ -936,7 +938,8 @@
         const hints = (step && step.hints) || [];
         if (!hints.length) return plain("No hints here.", "dim2");
         const idx = Math.min(state.hintIdx, hints.length - 1);
-        if (state.hintIdx > 0 && state.xp >= 5) { state.xp -= 5; plain("(-5 XP)", "dim2"); }
+        // the first hint and repeats are free, and a hint never costs you your rank
+        if (state.hintIdx > 0 && state.hintIdx < hints.length && state.xp - 5 >= RANKS[rankIdx()][1]) { state.xp -= 5; plain("(-5 XP)", "dim2"); }
         plain("HINT " + (idx + 1) + "/" + hints.length + ": " + fmt(hints[idx]), "hintline");
         state.hintIdx++;
         updateSidebar(); save();
@@ -1042,8 +1045,17 @@
     if (a >= 0.45) return "2";
     return "1";
   }
-  function rank() {
-    return RANKS[Math.min(state.completed.length, RANKS.length - 1)] || RANKS[0];
+  function rankIdx() {
+    let i = 0;
+    while (i + 1 < RANKS.length && state.xp >= RANKS[i + 1][1]) i++;
+    return i;
+  }
+  function rank() { return RANKS[rankIdx()][0]; }
+  function addXp(n) {
+    const before = rankIdx();
+    state.xp += n;
+    plain("+" + n + " XP", "xpline");
+    if (rankIdx() > before) plain("NEW RANK: " + rank(), "xpline");
   }
   function showScore() {
     const a = accuracy();
@@ -1527,8 +1539,7 @@
       if (state.attempts === 1) { state.scoredFirstTry++; us.f++; }
     }
     const earned = Math.max(5, (step.xp || 0) - (state.attempts - 1) * 5);
-    state.xp += earned;
-    plain("+" + earned + " XP", "xpline");
+    addXp(earned);
     state.checkpoint = state.stepIdx + 1;
     save();
     updateSidebar();
@@ -1537,8 +1548,7 @@
   function completeStep() {
     const m = cur();
     const step = curStep();
-    state.xp += step.xp || 0;
-    plain("+" + (step.xp || 0) + " XP", "xpline");
+    addXp(step.xp || 0);
     line('<span class="ok">✓</span> ' + esc(fmt(step.objective)), "done-line");
     state.checkpoint = state.stepIdx + 1;
     save();
@@ -1631,10 +1641,11 @@
     document.getElementById("sb-xp").textContent = state.xp + " XP";
     const a = accuracy();
     document.getElementById("sb-acc").textContent = a === null ? "—" : Math.round(a * 100) + "%";
-    document.getElementById("sb-ap").textContent = predictedScore();
 
-    const totalXp = MISSIONS.reduce((s, m) => s + m.steps.reduce((t, st) => t + (st.xp || 0), 0), 0);
-    document.getElementById("sb-xpbar").style.width = Math.min(100, Math.round(state.xp / totalXp * 100)) + "%";
+    // the bar fills toward the next rank
+    const r = rankIdx(), from = RANKS[r][1], next = RANKS[r + 1];
+    document.getElementById("sb-xpbar").style.width = (next ? Math.round((state.xp - from) / (next[1] - from) * 100) : 100) + "%";
+    document.getElementById("sb-next").textContent = next ? next[0][0] + next[0].slice(1).toLowerCase() + ", " + next[1] + " XP" : "Top rank";
 
     // standing
     const st = state.story, f = state.flags;
@@ -1664,14 +1675,9 @@
     } else {
       const done = nextAvailable() < 0;
       document.getElementById("sb-mname").textContent = done ? "ALL AVAILABLE CONTENT COMPLETE" : "STANDING BY";
-      document.getElementById("sb-mtag").textContent = done ? "review with `man` · replay with `reset`" : "type `start` to begin";
+      document.getElementById("sb-mtag").textContent = done ? "review with `man` · replay with `reset`" : state.agent ? "type `start` to begin" : "choose a codename to begin";
       mcard.classList.add("idle");
     }
-
-    const covered = new Set(state.completed.map(id => (MISSIONS.find(m => m.id === id) || {}).unit));
-    document.querySelectorAll("#sb-units .unit-chip").forEach(chip => {
-      chip.classList.toggle("covered", covered.has(parseInt(chip.dataset.unit, 10)));
-    });
   }
 
   // ---------------- input handling ----------------
@@ -1831,10 +1837,12 @@
   // ---------------- boot ----------------
   let inSession = false;    // false until the player leaves the menu the first time
   let resumed = false;      // there is a saved game
+  let firstPick;            // chapter a new player chose from the menu before picking a codename
 
   // startAt: chapter to start once the saved game is back (from the Chapters list)
   function begin(startAt) {
     inSession = true;
+    firstPick = startAt;
     // quick boot sequence, then it clears away for the title screen
     const seq = document.createElement("div");
     seq.className = "boot-seq";
@@ -1856,7 +1864,7 @@
       sinkEl = null;
       setTimeout(() => {
         seq.classList.add("fade");
-        setTimeout(() => { seq.remove(); showTitle(resumed, startAt); }, 420);
+        setTimeout(() => { seq.remove(); showTitle(resumed); }, 420);
       }, 380);
     })();
   }
@@ -1867,7 +1875,7 @@
   }
   window.addEventListener("resize", fitTitleScreen);
 
-  function showTitle(resumed, startAt) {
+  function showTitle(resumed) {
     const screen = document.createElement("div");
     screen.className = "title-screen" + (resumed ? "" : " centered");
     outputEl.appendChild(screen);
@@ -1881,7 +1889,6 @@
         if (idx >= 0 && !MISSIONS[idx].locked) { state.missionIdx = idx; state.missionActive = true; }
         state.savedMissionId = null;
         afterLogin(true);
-        if (startAt !== undefined && !state.missionActive && available(startAt)) startMission(startAt);
         inputEl.focus();
       });
     } else {
@@ -1890,7 +1897,7 @@
         "",
         "You've been selected for the *NCDF Fellows Program*, a fast track into the National Cybersecurity Defense Force for exceptional young recruits. Your first day starts tomorrow morning.",
         "",
-        "Everything you do here is practice for the AP Cybersecurity exam. Every puzzle and question maps to the course."
+        "Read each scene and press Enter to continue. Some choices follow you for the rest of the game. At the terminal you type real commands: `help` lists them, and `hint` gives you a nudge."
       ], "NCDF FELLOWS PROGRAM");
       plain("Choose a codename for your Fellows file. Type it in the box below and press Enter.", "cta");
       sinkEl = null;
@@ -1910,7 +1917,16 @@
     sink().appendChild(hero);
   }
 
+  // What to open right after login: the chapter picked from the menu, or the
+  // Prologue for a new player. With a teacher code in play, let them choose,
+  // because a chapter has to be finished before another can start.
+  function openingChapter() {
+    if (firstPick !== undefined && available(firstPick)) return firstPick;
+    return state.completed.length || Object.keys(state.keys).length ? -1 : 0;
+  }
+
   function afterLogin(resumed) {
+    const opening = openingChapter();
     state.user = accountName(state);
     state.host = state.user + "-laptop";
     state.cwd = "/home/" + state.user;
@@ -1918,30 +1934,23 @@
     state.mode = "shell";
     document.querySelectorAll(".title-screen.centered").forEach(el => { el.classList.remove("centered"); el.style.minHeight = ""; });
     if (!resumed) {
-      block([
-        "Codename registered: " + state.agent,
-        "",
-        "How this works:",
-        "  * Story scenes: read, then press Enter to continue.",
-        "  * Decisions: pick a numbered choice. Some choices follow you",
-        "    for the rest of the game.",
-        "  * Terminal work: type real commands. `help` lists them, `hint`",
-        "    nudges you, and `man` opens the field manual.",
-        "  * Knowledge checks are AP-style multiple choice. First-try",
-        "    accuracy feeds your projected AP score (top right).",
-        "",
-        "Type `start` to begin PROLOGUE — AWAKE."
-      ], "hq", "NCDF FELLOWS PROGRAM");
+      // a clean screen, so the chapter opens on its title card
+      if (opening >= 0) outputEl.innerHTML = "";
+      else plain("Codename registered: " + state.agent + ". Type `start` to begin PROLOGUE — AWAKE, or `chapters` to pick another.", "dim2");
     } else if (state.missionActive) {
       refreshPrompt();
       updateSidebar();
       resumeMission();
       return;
-    } else {
+    } else if (opening < 0) {
       plain("Progress: " + state.completed.length + "/" + MISSIONS.length + " complete · " + state.xp + " XP. Type `start` to continue or `chapters` to review.", "dim2");
     }
     refreshPrompt();
     updateSidebar();
+    if (opening >= 0) {
+      startMission(opening);
+      if (!resumed) termEl.scrollTop = 0;
+    }
   }
 
   // ---------------- main menu ----------------

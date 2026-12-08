@@ -84,8 +84,6 @@ header {
   border-radius: var(--radius-sm);
 }
 .stat-chip b { color: var(--text); font-weight: 600; margin-left: 8px; letter-spacing: 1px; }
-.stat-chip.ap { box-shadow: 0 0 0 2px var(--ring-strong), inset 0 0 22px 2px var(--panel-edge); }
-.stat-chip.ap b { font-size: 14px; }
 
 /* ---------- layout ---------- */
 main {
@@ -462,7 +460,6 @@ aside {
 
 .sb-row { display: flex; justify-content: space-between; font-size: 13px; padding: 4px 0; color: var(--text-3); }
 .sb-row b { color: var(--text); font-weight: 600; }
-.sb-row b.big { font-size: 18px; }
 
 .xpbar-track {
   height: 10px;
@@ -479,21 +476,6 @@ aside {
   background: var(--text);
   transition: width .4s ease;
 }
-
-#sb-units { display: flex; gap: 8px; margin-top: 2px; }
-.unit-chip {
-  flex: 1;
-  text-align: center;
-  font-size: 11px;
-  font-weight: 600;
-  padding: 8px 0 6px;
-  border-radius: 9px;
-  color: var(--text-4);
-  background: var(--panel-deep);
-  box-shadow: inset 0 0 8px rgba(0, 0, 0, .4);
-}
-.unit-chip.covered { color: #222; background: var(--text); box-shadow: none; }
-.units-note { font-size: 11px; color: var(--text-3); margin-top: 10px; line-height: 1.6; }
 
 .cheat { font-size: 12px; color: var(--text-3); line-height: 2; }
 .cheat code {
@@ -513,7 +495,7 @@ aside {
   #terminal-wrap { flex: none; height: calc(100dvh - 90px); min-height: 440px; }
   aside { width: 100%; flex-direction: row; flex-wrap: wrap; overflow: visible; }
   aside .card { flex: 1 1 260px; }
-  .header-stats .stat-chip:not(.ap) { display: none; }
+  .header-stats { display: none; }
   .title-hero .th-big { font-size: 30px; letter-spacing: 5px; }
 }
 /* small screens: no portraits, just the dialogue box and name tags */

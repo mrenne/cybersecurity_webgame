@@ -17,7 +17,6 @@
     <div class="header-stats">
       <div class="stat-chip">CODENAME<b id="sb-agent">—</b></div>
       <div class="stat-chip">RANK<b id="sb-rank">FELLOW</b></div>
-      <div class="stat-chip ap">PROJECTED AP<b id="sb-ap">—</b></div>
     </div>
   </header>
 
@@ -53,27 +52,15 @@
         <div class="sb-row"><span>Director Vale</span><b id="sb-vale">—</b></div>
         <div class="sb-row"><span>Dana Chen</span><b id="sb-dana">—</b></div>
         <div class="sb-row"><span>Integrity</span><b id="sb-integrity">Untested</b></div>
-        <div class="sb-row"><span>Port Calder</span><b id="sb-city">Stable</b></div>
+        <div class="sb-row"><span>City safety</span><b id="sb-city">Stable</b></div>
       </div>
 
       <div class="card">
         <h3><img class="ico" src="assets/icons/IDcard.png" alt="">FELLOW DOSSIER</h3>
         <div class="sb-row"><span>Experience</span><b id="sb-xp">0 XP</b></div>
         <div class="xpbar-track"><div id="sb-xpbar"></div></div>
-        <div class="sb-row" style="margin-top:8px"><span>First-try accuracy</span><b id="sb-acc">—</b></div>
-        <div class="sb-row"><span>Projected AP score</span><b class="big" id="sb-ap2">—</b></div>
-      </div>
-
-      <div class="card">
-        <h3><img class="ico" src="assets/icons/Books.png" alt="">EXAM COVERAGE</h3>
-        <div id="sb-units">
-          <div class="unit-chip" data-unit="1">U1</div>
-          <div class="unit-chip" data-unit="2">U2</div>
-          <div class="unit-chip" data-unit="3">U3</div>
-          <div class="unit-chip" data-unit="4">U4</div>
-          <div class="unit-chip" data-unit="5">U5</div>
-        </div>
-        <div class="units-note">U1 Intro to Security · U2 Securing Spaces · U3 Networks · U4 Devices · U5 Applications &amp; Data</div>
+        <div class="sb-row" style="margin-top:8px"><span>Next rank</span><b id="sb-next">—</b></div>
+        <div class="sb-row"><span>First-try accuracy</span><b id="sb-acc">—</b></div>
       </div>
 
       <div class="card">
@@ -97,13 +84,5 @@
   <script src="assets/map/map-data.js"></script>
   <script src="menu.js"></script>
   <script src="game.js"></script>
-  <script>
-    // keep the two AP-score readouts in sync
-    new MutationObserver(() => {
-      const v = document.getElementById("sb-ap").textContent;
-      const el = document.getElementById("sb-ap2");
-      if (el.textContent !== v) el.textContent = v;
-    }).observe(document.getElementById("sb-ap"), { childList: true, characterData: true, subtree: true });
-  </script>
 </body>
 </html>

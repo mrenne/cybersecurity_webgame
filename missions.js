@@ -327,8 +327,8 @@ const MISSIONS = [
       "INTEL BRIEFING — KNOWLEDGE CHECK",
       "",
       "Between operations, HQ runs exam-style intel checks. These mirror the",
-      "AP multiple-choice section (70% of your exam score). Answer carefully —",
-      "first-try accuracy feeds your projected AP score."
+      "AP multiple-choice section (70% of your exam score). Answer carefully:",
+      "`score` shows how often you're right on the first try."
     ],
     steps: [
       {
