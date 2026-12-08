@@ -280,8 +280,22 @@ const PROLOGUE = {
       hints: ["Type: wifi scan"],
       onComplete: [
         "Five networks. Two of them are called Grindhouse_Guest.",
-        "Your receipt has the café's Wi-Fi details printed on it. (`cat receipt.txt`)"
+        "The café emailed you a receipt when you paid, with the Wi-Fi details at the bottom. You saved it somewhere on this laptop."
       ]
+    },
+    {
+      id: "p-ls", type: "task", xp: 10,
+      objective: "List the files on your laptop (`ls`)",
+      check: (ctx) => ctx.cmd === "ls" && !!ctx.mode(ctx.paths[0] || "."),
+      hints: ["Type: ls   (short for \"list\")"],
+      onComplete: ["`ls` shows you what's in a folder. Yours has the receipt in it. To read a file, use `cat` and the file's name."]
+    },
+    {
+      id: "p-receipt", type: "task", xp: 10,
+      objective: "Read the receipt (`cat receipt.txt`)",
+      check: (ctx) => ["cat", "head", "tail", "grep"].includes(ctx.cmd) && ctx.paths.some(p => /\/receipt\.txt$/.test(p) && ctx.mode(p)),
+      hints: ["Type: cat receipt.txt"],
+      onComplete: ["Now you know what the café's own network looks like. Time to get online."]
     },
     {
       id: "p-wifi", icon: "WifiFilled", type: "choice",

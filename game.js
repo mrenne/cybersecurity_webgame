@@ -51,7 +51,7 @@
     typing: null            // typewriter control
   };
 
-  // XP needed for each rank. The Prologue and the training are worth 715 XP in
+  // XP needed for each rank. The Prologue and the training are worth 735 XP in
   // all; raise the upper ranks as new acts add more.
   const RANKS = [["FELLOW", 0], ["JUNIOR ANALYST", 100], ["ANALYST", 250], ["FIELD ANALYST", 400], ["AGENT", 525], ["SPECIALIST", 650]];
 
