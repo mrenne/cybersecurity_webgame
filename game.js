@@ -1446,7 +1446,7 @@
       });
       const tip = document.createElement("div");
       tip.className = "line dim2";
-      tip.textContent = "click a reply or type A-D (commands like `mail 2` and `hint` still work)";
+      tip.textContent = "click a reply or type A-D (`hint` and other commands still work)";
       wrap.appendChild(tip);
     } else dlgEl.appendChild(wrap);
     const asker = parseTagged(resolve(step.question));
@@ -1468,7 +1468,7 @@
       scoreStep(step);
       block(step.explain, "explain ok-b", "FIELD NOTE" + (state.attempts === 1 ? " — FIRST TRY" : ""));
     }
-    playLines(step.replies[idx], { cast: step.cast, cls: "aftermath" }, () => {
+    playLines(resolve(step.replies[idx]), { cast: step.cast, cls: "aftermath" }, () => {
       if (right) { state.mode = "shell"; nextStep(); }
       else presentTalk(step);
     });

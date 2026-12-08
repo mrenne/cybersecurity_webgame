@@ -726,7 +726,8 @@ const PROLOGUE = {
     {
       id: "p-ip", type: "answer", xp: 15,
       objective: "Identify the attacker's IP address",
-      prompt: "Which IP address did the password attack on your account come from?",
+      label: "DANA CHEN",
+      prompt: "\"Okay, detective. Which IP address did the attack on your account come from?\"",
       validate: (t) => /185\.220\.101\.7(?!\d)/.test(t),
       accepted: ATTACK_IP,
       explain: [
@@ -738,63 +739,100 @@ const PROLOGUE = {
       hints: ["Look at the src= field on the FAILED lines for your account: grep FAILED /var/log/portal/signin.log"]
     },
     {
+      id: "p-chair", type: "scene",
+      cast: { right: "dana" },
+      text: [
+        "@dana:worried Dana copies the address onto a sticky note and stares at it. \"Three new Fellows, one address. First the email, and now this.\"",
+        "@dana \"Vale's going to ask how we know. So let's practice. I'll be Vale.\" She sits up very straight and stops smiling. It's a pretty good Vale."
+      ]
+    },
+    {
       id: "p-signs", type: "mcq", xp: 20,
-      objective: "Recognize the signs of a password attack",
-      question: "Which combination of evidence in the log points to an online password attack on your account?",
+      cast: { right: "dana" },
+      objective: "Show Dana the signs of an attack",
+      question: "@dana:worried \"People forget new passwords all the time, Fellow. What in that log says this was an attack?\"",
       options: [
-        "Many failed sign-ins in a short time, at an unusual hour, from an unknown device",
-        "A successful sign-in from desk 14 at 08:22",
-        "Sign-ins from managed NCDF workstations on the 10.20.30.x network",
-        "The account was created on a Friday afternoon"
+        "\"The successful sign-in from desk 14 at 08:22.\"",
+        "\"The sign-ins from managed computers on 10.20.30.x.\"",
+        "\"The account was created on a Friday afternoon.\"",
+        "\"All those failures in about a minute, at 3 a.m., from an unknown device.\""
       ],
-      answer: 0,
+      answer: 3,
+      replies: [
+        ["@dana Dana drops the Vale voice. \"That one's you. I was there. You spilled coffee on the keyboard.\" She points higher up. \"Look at the ones that didn't get in.\""],
+        ["@dana \"Those are ours. Managed computers, office network. That's what normal looks like.\" She scrolls up. \"So what doesn't look like that?\""],
+        ["@dana \"That's just HR trying to get to the weekend.\" She scrolls down to Monday. \"What happened while you were asleep?\""],
+        ["@dana \"Two dozen tries in about a minute. Nobody types that fast, and nobody forgets their password that hard.\"",
+         "@dana \"And look at the device. Python-requests. That's a script. There wasn't even a person at the keyboard.\""]
+      ],
       explain: [
         "LO 1.2.A — Signs of an online password attack include many failed",
         "attempts over a short time, attempts at unusual times, and attempts",
-        "from unknown devices. Here: two dozen failures in about a minute, at",
-        "03:14, from a script (python-requests), not a person at a browser. The",
-        "15-minute lockout is what stopped it. See `man password-attacks`."
+        "from unknown devices. The 15-minute lockout is what stopped this one.",
+        "See `man password-attacks`."
       ],
       hints: ["Look at how many FAILED lines there are, what time they started, and the device field."]
     },
     {
       id: "p-verify", type: "mcq", xp: 20,
-      objective: "Explain why analysts verify AI findings",
-      question: "ARGUS was right this time. Why does NCDF policy still require an analyst to check ARGUS's findings against the raw log before acting?",
+      cast: { right: "dana" },
+      objective: "Explain why you checked ARGUS's work",
+      question: "@dana:worried Back to the Vale voice. \"ARGUS told you all of this in one screen, and ARGUS was right. Why did I pay you to read the log?\"",
       options: [
-        "ARGUS can only analyze events from the previous day",
-        "AI tools sort millions of events fast, but their output can be wrong, so a knowledgeable person verifies it against reliable, non-AI sources",
-        "Raw logs are always better than AI analysis, so AI tools add no value",
-        "Federal law prohibits AI tools from reading log files"
+        "\"Because ARGUS can only see yesterday's events.\"",
+        "\"Because raw logs are always better, so we don't really need ARGUS.\"",
+        "\"Because ARGUS is fast but can be wrong, so a person checks it against the source.\"",
+        "\"Because it's against the law for an AI to read log files.\""
       ],
-      answer: 1,
+      answer: 2,
+      replies: [
+        ["@dana \"It's reading today's right now. It's probably reading this.\" She waves at the big screen. \"Seeing things isn't its problem. What is?\""],
+        ["@dana \"Two and a half million events last night. You want to read those? I'll get you a snack.\" She shakes her head. \"We need it. So why not just believe it?\""],
+        ["@dana \"That's it. It got two and a half million events down to thirty-five. I couldn't do that in a year.\"",
+         "@dana:worried \"But it sounds exactly as sure when it's wrong. And somebody could be trying to make it wrong. So we look.\""],
+        ["@dana \"If that were true, we'd all be in jail, and ARGUS would be running the place.\" She glances at the big screen. \"What could go wrong if we acted on everything it said?\""]
+      ],
       explain: [
-        "LO 1.5.B — ARGUS sorted 2.4 million events down to 35 for human",
-        "review. No team of people could do that. LO 1.5.A / 1.4.B — but AI",
-        "output can be wrong, and adversaries can try to manipulate it, so",
-        "recommendations are checked by a knowledgeable person against",
-        "reliable sources before anyone acts. See `man ai`."
+        "LO 1.5.B — AI tools can sort millions of events far faster than people.",
+        "LO 1.5.A / 1.4.B — But AI output can be wrong, and adversaries can try",
+        "to manipulate it, so a knowledgeable person checks it against reliable,",
+        "non-AI sources before anyone acts. See `man ai`."
       ],
       hints: ["Both things are true: ARGUS is useful, and ARGUS can be wrong."]
     },
     {
       id: "p-pass", type: "mcq", xp: 20,
+      cast: { right: "dana" },
       objective: "Choose a strong password",
-      question: "Dana: \"The lockout stopped them this time. Change your password.\" The Fellows announcement listed your hometown (Port Calder) and your graduation year. Which new password is strongest?",
+      question: "@dana \"Okay, I'm me again. The lockout saved you this time, so change your password. And remember, the Fellows announcement had your hometown and graduation year in it. What are you going with?\"",
       options: [
-        "PortCalder2026!",
-        "Fellow#1",
-        "A long, random passphrase generated and stored by a password manager, used only for this account",
-        "The strong password you already use for your personal email"
+        "\"A long, random one from a password manager, just for this account.\"",
+        "\"PortCalder2026! It's got a capital, a number and a symbol.\"",
+        "\"Fellow#1. Short and easy to remember.\"",
+        "\"The one from my personal email. It's really strong.\""
       ],
-      answer: 2,
+      answer: 0,
+      replies: [
+        (state) => [
+          "@dana \"Perfect. Long, random, and it doesn't open anything else. You don't even have to know it.\"",
+          state.flags.lunch === "password"
+            ? "@dana She catches your look. \"I said this *week*.\""
+            : "@dana:worried She looks at her own keyboard for a second. \"I really should do that too.\""
+        ],
+        ["@dana:worried \"Hometown, year, exclamation point. That's the first thing I'd guess, and I like you.\" She taps the announcement on her phone. \"They've read this too. Try something nobody could look up.\""],
+        ["@dana \"Short and easy to remember is also short and easy to guess. That script would have it before you finished your coffee.\" She waits. \"Go longer. Much longer.\""],
+        (state) => [
+          state.flags.lunch === "password"
+            ? "@dana:worried \"You gave me a hard time about exactly that, two hours ago, over fries.\" She folds her arms. \"What happens when your email gets hacked?\""
+            : "@dana:worried \"Don't be me.\" She winces. \"It doesn't matter how strong it is. If one place gets hacked, they'll try it everywhere else.\""
+        ]
+      ],
       explain: [
         "LO 1.2.C — Strong passwords are long, random, and UNIQUE. A password",
         "manager can generate and store them for you.",
         "LO 1.2.B — \"PortCalder2026!\" follows the most common pattern (a word,",
-        "a year, a symbol at the end) and uses details anyone could find in",
-        "the announcement. Adversaries build guessing dictionaries from exactly",
-        "that kind of public information. Reusing a password means one breach",
+        "a year, a symbol) and uses public details. Adversaries build guessing",
+        "dictionaries from exactly that. Reusing a password means one breach",
         "anywhere unlocks this account too."
       ],
       hints: ["Long, random, and used nowhere else."]
