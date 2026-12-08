@@ -1807,7 +1807,7 @@
     const hero = document.createElement("div");
     hero.className = "title-hero";
     hero.innerHTML = '<div class="line th-big">CTRL-C, CTRL-V</div>' +
-      '<div class="line th-sub">AN INTERACTIVE CYBER THRILLER · AP CYBERSECURITY</div>';
+      '<div class="line th-sub">AN INTERACTIVE-FICTION WEB GAME FOR AP CYBERSECURITY STUDENTS</div>';
     sink().appendChild(hero);
   }
 
