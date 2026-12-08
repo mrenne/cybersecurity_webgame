@@ -471,64 +471,99 @@ const PROLOGUE = {
       objective: "Read the urgent message (`mail 2`)",
       check: (ctx) => ctx.cmd === "mail" && ctx.argv[0] === "2",
       hints: ["Type: mail 2"],
-      onComplete: ["Compare it with Director Vale's welcome message (`mail 1`) before you decide anything."]
+      onComplete: ["Before you decide anything, compare it with Director Vale's welcome message."]
+    },
+    {
+      id: "p-compare", type: "task", xp: 10,
+      objective: "Compare it with Vale's welcome (`mail 1`)",
+      check: (ctx) => ctx.cmd === "mail" && ctx.argv[0] === "1",
+      hints: ["Type: mail 1"],
+      onComplete: ["A chair squeaks behind you. Dana has rolled over from the next desk to see how you're doing."]
+    },
+    {
+      id: "p-shoulder", type: "scene",
+      cast: { right: "dana" },
+      text: [
+        "@dana \"Ooh, you got the good one.\" Dana leans in to read your screen. \"One hour or you're suspended. On your first day! I'd be sweating.\"",
+        "@dana \"ARGUS says it's phishing. But I can't put 'the computer told me' in a report, so talk me through it.\""
+      ]
     },
     {
       id: "p-ind", type: "mcq", xp: 20,
-      objective: "Identify the strongest phishing indicator",
-      question: "Which detail of message 2 is the STRONGEST indicator that it is a phishing attempt?",
+      cast: { right: "dana" },
+      objective: "Tell Dana what gives it away",
+      question: "@dana \"If you could show Vale only one thing, what's the strongest sign that it's phishing?\"",
       options: [
-        "It arrived before the start of the workday",
-        "The sender's domain, ncdf-gov.support, doesn't match the official ncdf.gov domain, and the link asks for your password",
-        "It calls you \"new staff member\" instead of using your name",
-        "Its subject line contains capital letters"
+        "\"It came in before the workday even started.\"",
+        "\"The sender's domain isn't ncdf.gov, and the link wants my password.\"",
+        "\"It says 'new staff member' instead of my name.\"",
+        "\"The subject line is shouting at me in capital letters.\""
       ],
       answer: 1,
+      replies: [
+        ["@dana \"So did Vale's. I'm pretty sure she writes email in her sleep.\" She taps the screen. \"Look at who sent it, and what it's asking you for.\""],
+        ["@dana \"There it is. That address looks official if you're in a hurry, and it has nothing to do with us.\"",
+         "@dana \"And Vale told you IT never asks for a password. So it's the wrong sender asking for the one thing we'd never ask for.\""],
+        ["@dana \"That's a clue, sure. But HR calls me 'valued team member,' and HR is real. Sadly.\" She tilts her head. \"What can't a real NCDF email get wrong?\""],
+        ["@dana \"You haven't seen the emails about the office fridge.\" She grins. \"Loud isn't proof. Put it next to Vale's message. What doesn't match?\""]
+      ],
       explain: [
         "LO 1.1.A — A lookalike sender domain plus a link that asks for your",
-        "credentials is the classic phishing signature. Vale's welcome message",
-        "said it plainly: IT never asks for passwords, and official mail only",
-        "comes from ncdf.gov. A generic greeting and capital letters are",
-        "supporting clues, not proof. See `man phishing`."
+        "credentials is the classic phishing signature. A generic greeting and",
+        "capital letters are supporting clues, not proof. See `man phishing`."
       ],
       hints: ["Re-read `mail 1`. What did Vale say about official domains and passwords?"]
     },
     {
       id: "p-tactics", type: "mcq", xp: 20,
-      objective: "Name the social engineering tactics",
-      question: "\"Every new account must be verified within 1 HOUR... Accounts that are not verified will be SUSPENDED, and your supervisor will be notified.\" Which TWO tactics does this combine?",
+      cast: { right: "dana" },
+      objective: "Name the two tactics for Dana's report",
+      question: "@dana \"Now the sneaky part. 'Verify within 1 HOUR.' 'SUSPENDED.' 'Your supervisor will be notified.' The report form wants the two tactics they're using on you.\"",
       options: [
-        "Consensus and scarcity",
-        "Familiarity and pretexting",
-        "Urgency and intimidation",
-        "Authority and consensus"
+        "\"Consensus and scarcity.\"",
+        "\"Familiarity and pretexting.\"",
+        "\"Urgency and intimidation.\"",
+        "\"Authority and consensus.\""
       ],
       answer: 2,
+      replies: [
+        ["@dana \"Consensus would be 'everyone else on your team already did this.' Scarcity would be 'only three spots left.'\" She shakes her head. \"This one's got a clock and a threat.\""],
+        ["@dana \"Familiarity is when they act like your buddy. Does this sound like your buddy?\" She points at the word SUSPENDED. \"What's that word supposed to make you feel?\""],
+        ["@dana \"Yep. The clock is so you don't stop to think. The threat is so you're too scared to ask anybody.\"",
+         "@dana:worried \"That's the mean part. The whole thing falls apart if you turn around and ask the person behind you. So always ask the person behind you.\""],
+        ["@dana \"Half credit. They are pretending to be IT. But consensus means 'everyone's doing it,' and nobody else is in this message.\" She holds up two fingers. \"One is about time. One is about fear.\""]
+      ],
       explain: [
         "LO 1.1.B — URGENCY gives you a deadline (\"1 HOUR\") so you act before",
         "you think. INTIMIDATION threatens consequences (\"SUSPENDED\",",
-        "\"supervisor will be notified\") so fear does the rest. Together they",
-        "push the target to click without stopping to check whether it's safe.",
+        "\"supervisor will be notified\") so fear does the rest.",
         "See `man social-engineering`."
       ],
       hints: ["One tactic is about time pressure. The other is about threats."]
     },
     {
       id: "p-llm", type: "mcq", xp: 20,
-      objective: "Explain AI-written phishing",
-      question: "Dana reads the message over your shoulder. \"No typos, though. Usually these things are full of them.\"\nWhy is perfect spelling and grammar NOT evidence that a message is legitimate?",
+      cast: { right: "dana" },
+      objective: "Explain the perfect spelling",
+      question: "@dana:worried Dana scrolls back to the top and frowns. \"No typos, though. These used to be full of them. Why doesn't clean writing make it any safer?\"",
       options: [
-        "Spell-check is built into every email program",
-        "Generative AI tools let adversaries write fluent, natural-sounding phishing messages in any language",
-        "Legitimate organizations always make a few spelling mistakes",
-        "Phishing messages are always written by native speakers"
+        "\"AI can write a perfect email for anyone, in any language.\"",
+        "\"Every email program has spell-check now.\"",
+        "\"Real organizations always make a few mistakes.\"",
+        "\"Phishing is always written by native speakers.\""
       ],
-      answer: 1,
+      answer: 0,
+      replies: [
+        ["@dana:worried \"Right. When I started, I could spot these from across the room. 'Dear Costumer, your acount is in danger.'\" She sighs. \"Now they write better than I do.\"",
+         "@dana:grin \"So forget the grammar. Who sent it, where does the link go, what does it want. That's the job.\""],
+        ["@dana \"We had spell-check when I started, and they were still terrible. Spell-check can't fix a sentence that sounds wrong.\" She waits. \"What can write the whole thing for you now?\""],
+        ["@dana \"Ha! We do. But then a typo would prove an email is real, and I don't want to live in that world.\" She nods at the message. \"Who, or what, could have written this?\""],
+        ["@dana \"They come from all over the world, and it used to show.\" She nods at the message. \"What changed?\""]
+      ],
       explain: [
-        "LO 1.4.A — Clumsy wording used to be a reliable phishing clue because",
-        "many attackers weren't writing in their first language. Large language",
-        "models now produce messages that read like a native speaker wrote them,",
-        "in any language. Judge the sender, the link, and the request, not the",
+        "LO 1.4.A — Clumsy wording used to be a reliable phishing clue. Large",
+        "language models now write fluent, natural-sounding messages in any",
+        "language. Judge the sender, the link, and the request, not the",
         "grammar. See `man ai`."
       ],
       hints: ["What has changed about who, or what, can write a convincing email?"]
@@ -536,7 +571,8 @@ const PROLOGUE = {
     {
       id: "p-domain", type: "answer", xp: 15,
       objective: "Extract the malicious domain",
-      prompt: "The SOC needs the malicious domain for the blocklist. Type the DOMAIN the phishing link points to:",
+      label: "DANA CHEN",
+      prompt: "\"Last thing. The SOC needs that domain for the blocklist. Read me the DOMAIN the link goes to, just the domain.\"",
       validate: (t) => /ncdf-gov\.support/i.test(t),
       accepted: "ncdf-gov.support",
       explain: [
@@ -598,14 +634,71 @@ const PROLOGUE = {
       ]
     },
 
+    // ---------------- Lunch with Dana ----------------
+    {
+      id: "p-lunch", icon: "CoffeeMug", type: "scene", place: "cafe",
+      cast: { right: "dana" },
+      label: "GRINDHOUSE CAFÉ · WHARF STREET · 12:34",
+      text: [
+        "Same café, same rain. Dana picks the table by the window and orders for both of you without looking at the menu.",
+        "@dana \"Vale sent people over here at nine to find your fake Wi-Fi. Nothing. Just an empty table and a really good tip.\" She shrugs. \"At least they're polite.\"",
+        "She pats her jacket, then her bag, then her jacket again, and finally pulls her badge out from under the napkins.",
+        "@dana \"Don't look at me like that. I've only lost two this year. Theo prints me a new one and pretends he isn't judging me.\"",
+        "The TV over the counter is still showing the black screen with the white ^C. Dana watches it for a while. Her sandwich sits there.",
+        "@dana:worried \"My dad worked at that plant. Thirty-one years, mostly nights. Every spring he wrote up the same bad pumps, and every spring somebody put it in a drawer.\"",
+        "@dana:worried \"So those emails Ctrl-C leaked? I read all of them. His name's in there, four times. And for about a second, I was glad somebody finally listened to him.\"",
+        "@dana:grin She picks up the sandwich. \"He still lives across the bay. I told him there's a hurricane coming. He told me he's got a bucket.\""
+      ]
+    },
+    {
+      id: "p-lunch-choice", type: "choice",
+      cast: { right: "dana" },
+      label: "LUNCH",
+      objective: "Have lunch with Dana",
+      prompt: ["Dana steals one of your fries and waits for you to say something."],
+      options: [
+        {
+          text: "\"Your dad sounds like he was right.\"",
+          effects: { dana: 1 },
+          flags: { lunch: "dad" },
+          response: [
+            "@dana \"He was. He's unbearable about it.\" She smiles at the window, toward the bay you can't see through the rain.",
+            "@dana:worried \"But the same leak had the meter readers' home addresses in it. People who never did anything except read meters. You don't get to call that helping.\"",
+            "@dana:grin \"Anyway. Thanks. Most people just ask if the water's safe.\""
+          ],
+          note: "Dana will remember that."
+        },
+        {
+          text: "\"Have you really used the same password since college?\"",
+          flags: { lunch: "password" },
+          response: [
+            "@dana Dana nearly chokes on a fry. \"I put that in an email, didn't I? To a new hire. At a cybersecurity agency.\"",
+            "@dana:worried \"I know, I know. One shopping site gets hacked and somebody's got the key to my whole life. I'd tell anyone else to change it today.\"",
+            "@dana:grin \"I'll do it this week. After the hurricane. Eat your lunch.\""
+          ]
+        },
+        {
+          text: "\"Does Vale know you were glad about the leak?\"",
+          effects: { dana: -1 },
+          flags: { lunch: "vale" },
+          response: [
+            "@dana:worried Dana stops chewing. \"I said for a second.\"",
+            "The rain fills in the quiet.",
+            "@dana:worried \"No. She doesn't. And it's a fair question, I guess. It's the job.\" She waves for the check. \"Just feels different from this side of the table.\""
+          ],
+          note: "Dana will remember that."
+        }
+      ]
+    },
+
     // ---------------- Scene 4: the attack on your account ----------------
     {
-      id: "p-afternoon", icon: "Notification", type: "scene",
+      id: "p-afternoon", icon: "Notification", type: "scene", place: "office",
       cast: { right: "dana" },
       label: "DESK 14 · 14:05",
       enter: function (state) { state.env.argus = argusAlerts(accountName(state)); },
       text: [
-        "After lunch, Dana rolls her chair over to your desk.",
+        "You've been back at your desk for half an hour when Dana's chair rolls up again. She isn't smiling this time.",
         "@dana:worried \"So. ARGUS just pinged me about you. Not about something you did. About something that happened to you.\" She points at your terminal. \"Check your alerts. Then check its work. Always check its work.\""
       ]
     },
@@ -931,6 +1024,10 @@ const PROLOGUE = {
     const wifi = f.vpn ? "phone hotspot + NCDF VPN"
       : f.evilTwin ? "joined the evil twin, then backed out"
       : "the café's real WPA2 network";
+    const lunch = f.lunch === "dad" ? "stood up for Dana's dad"
+      : f.lunch === "password" ? "asked Dana about her old password"
+      : f.lunch === "vale" ? "asked whether Vale knows how Dana feels"
+      : "kept quiet";
     const kestrel = f.kestrelReported ? "reported to Director Vale"
       : f.kestrelReplied ? "replied, and told no one"
       : "ignored";
@@ -945,6 +1042,7 @@ const PROLOGUE = {
       "YOUR CHOICES",
       "  Wi-Fi:    " + wifi,
       "  ARGUS:    " + (f.piiToAi ? "gave it your personal data" : "kept your personal data out of the chat"),
+      "  Lunch:    " + lunch,
       "  Kestrel:  " + kestrel,
       "",
       "These choices follow you into Act I."

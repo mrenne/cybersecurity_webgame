@@ -311,7 +311,7 @@ main {
 .choice-opt.chosen { box-shadow: 0 0 0 2px var(--ring-strong), inset 0 0 22px 2px var(--panel-edge); }
 .choice-opt.chosen .opt-letter { background: var(--ring-strong); color: #222; }
 .choice-opt.faded { opacity: .35; }
-.choice-opt.chosen, .choice-opt.faded { pointer-events: none; }
+.choice-opt.chosen, .choice-opt.faded, .talk .mcq-opt.wrong { pointer-events: none; }
 .block .line.dim2 { font-family: var(--sans); font-size: 11.5px; letter-spacing: .5px; color: var(--text-3); margin-top: 4px; }
 
 /* Kestrel: the kit's light theme, so it stands apart from everything */
@@ -379,8 +379,13 @@ main {
 }
 .dlg-next img.ico { width: 12px; height: 12px; animation: nudge 1.6s ease-in-out infinite; }
 /* choices sit inside the dialogue box while the characters watch */
-#terminal-wrap.staged .dialogue.choosing { cursor: default; padding: 18px 22px 12px; }
-.dialogue .block.choice { margin: 0; padding: 0; max-width: none; background: transparent; box-shadow: none; }
+#terminal-wrap.staged .dialogue.choosing { cursor: default; padding: 18px 22px 12px; max-height: calc(100% - 110px); overflow-y: auto; scrollbar-width: thin; }
+.dialogue .block.choice, .dialogue .block.mcq { margin: 0; padding: 0; max-width: none; background: transparent; box-shadow: none; }
+/* replies sit two by two so the character's face stays in view */
+@media (min-width: 1000px) {
+  .dialogue .block.talk { display: grid; grid-template-columns: 1fr 1fr; column-gap: 10px; }
+  .dialogue .block.talk > .line, .dialogue .block.talk > .block-label { grid-column: 1 / -1; }
+}
 .line .spk {
   font-family: var(--sans); font-style: normal; font-weight: 700; font-size: 10.5px; letter-spacing: 2px;
   color: var(--text-3); margin-right: 10px;

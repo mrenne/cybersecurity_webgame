@@ -198,6 +198,8 @@
   // ---------------- character stage ----------------
   // Visual-novel layer over the terminal. A scene or choice opts in with
   //   cast: { left: "vale", right: "dana" }
+  // An mcq opts in with `cast` plus `replies` (what the character says to each
+  // option): it becomes part of the conversation, and is still scored.
   // Its lines then play one paragraph per Enter in a dialogue box, with the
   // speaker lit and everyone else dimmed. A task can use `cast` for its
   // onComplete lines. Untagged lines are narration. Portraits and names come
@@ -244,6 +246,8 @@
     const above = wrapEl.clientHeight - inp.offsetTop;
     stageEl.style.bottom = above + "px";
     dlgEl.style.bottom = (above + 10) + "px";
+    // cut the portraits off behind the dialogue box so nothing shows below it
+    stageEl.style.clipPath = "inset(0 0 " + Math.max(0, dlgEl.offsetHeight + 10 - 22) + "px 0)";
     termEl.style.paddingBottom = (dlgEl.offsetHeight + 28) + "px";
     scrollDown();
   }
@@ -1236,20 +1240,27 @@
     updateSidebar();
   }
 
-  // after a step resolves: pause before story text, otherwise flow on
-  function advance() {
+  function upcoming() {
     const m = cur();
     let i = state.stepIdx + 1;
     while (i < m.steps.length && !stepActive(m.steps[i])) i++;
-    const next = m.steps[i];
+    return m.steps[i];
+  }
+  function nextIsStaged() { const n = upcoming(); return !!n && n.type !== "task" && hasPortraits(n.cast); }
+
+  // after a step resolves: pause before story text, otherwise flow on
+  function advance() {
+    const m = cur();
+    const next = upcoming();
     if (isChapter(m) && (!next || next.type === "scene")) waitContinue(nextStep);
     else { state.mode = "shell"; nextStep(); }
   }
 
   function presentStep(step) {
-    if (!((step.type === "scene" || step.type === "choice") && hasPortraits(step.cast) && step.style !== "transmission")) hideStage();
+    if (!((step.type === "scene" || step.type === "choice" || isTalk(step)) && hasPortraits(step.cast) && step.style !== "transmission")) hideStage();
     if (step.type === "scene") return presentScene(step);
     if (step.type === "choice") return presentChoice(step);
+    if (isTalk(step)) return presentTalk(step);
     showObjective();
     if (step.type === "mcq") presentMcq(step);
     else if (step.type === "answer") presentAnswer(step);
@@ -1406,8 +1417,66 @@
     scrollDown();
   }
 
+  // a scored question asked in conversation
+  function isTalk(step) { return !!step && step.type === "mcq" && !!step.replies && hasPortraits(step.cast); }
+
+  // also called after a wrong reply: the same block comes back with that reply marked
+  function presentTalk(step) {
+    state.mode = "mcq";
+    setCast(step.cast);
+    dlgEl.innerHTML = "";
+    dlgEl.className = "dialogue panel show choosing";
+    let wrap = step._block;
+    if (state.attempts === 0 || !wrap) {
+      sinkEl = dlgEl;
+      wrap = step._block = makeBlock("mcq talk", step.label);
+      sinkEl = null;
+      resolve(step.question).split("\n").forEach(q => wrap.appendChild(proseLine(q)));
+      step._optionEls = step.options.map((opt, i) => {
+        const o = document.createElement("div");
+        o.className = "mcq-opt";
+        o.setAttribute("role", "button");
+        o.setAttribute("aria-label", "Reply " + "ABCD"[i] + ": " + fmt(opt));
+        o.innerHTML = '<span class="opt-letter">' + "ABCD"[i] + "</span> " + esc(fmt(opt));
+        o.addEventListener("click", () => {
+          if (state.mode === "mcq" && curStep() === step && step._block === wrap) answerTalk(i);
+        });
+        wrap.appendChild(o);
+        return o;
+      });
+      const tip = document.createElement("div");
+      tip.className = "line dim2";
+      tip.textContent = "click a reply or type A-D (commands like `mail 2` and `hint` still work)";
+      wrap.appendChild(tip);
+    } else dlgEl.appendChild(wrap);
+    const asker = parseTagged(resolve(step.question));
+    setSpeaker(asker.who, asker.mood);
+    placeStage();
+    refreshPrompt();
+  }
+
+  function answerTalk(idx) {
+    const step = curStep();
+    const right = idx === step.answer;
+    state.attempts++;
+    unstageChoice(step);
+    outputEl.appendChild(step._block);
+    echoCommand("ABCD"[idx]);
+    step._optionEls[idx].classList.add(right ? "correct" : "wrong");
+    if (right) {
+      step._block.querySelector(".line.dim2")?.remove();
+      scoreStep(step);
+      block(step.explain, "explain ok-b", "FIELD NOTE" + (state.attempts === 1 ? " — FIRST TRY" : ""));
+    }
+    playLines(step.replies[idx], { cast: step.cast, cls: "aftermath" }, () => {
+      if (right) { state.mode = "shell"; nextStep(); }
+      else presentTalk(step);
+    });
+  }
+
   function answerMcq(idx) {
     const step = curStep();
+    if (isTalk(step)) return answerTalk(idx);
     state.attempts++;
     const letters = ["A", "B", "C", "D"];
     echoCommand(letters[idx]);
@@ -1627,7 +1696,20 @@
     if (state.mode === "continue") {
       // a command skips the rest of a staged conversation (it stays in the feed)
       if (text && isCommand(text) && player) player.flush();
+      // before a staged conversation, a command just runs: otherwise the
+      // characters would walk on over its output
+      else if (text && isCommand(text) && state.pending === nextStep && nextIsStaged()) {
+        document.querySelectorAll(".continue-line").forEach(e => e.remove());
+        echoCommand(text);
+        runShell(text);
+        if (state.mode === "continue" && state.pending === nextStep) waitContinue(nextStep);
+        return;
+      }
       doContinue();
+      if (text && isCommand(text) && (state.mode === "mcq" || state.mode === "choice")) {
+        unstageChoice(curStep());
+        hideStage();
+      }
       // a command typed at the continue prompt still runs (and can
       // complete the objective that just appeared)
       if (text && isCommand(text)) {
@@ -1657,6 +1739,9 @@
       if (["A", "B", "C", "D"].includes(letter)) return answerMcq("ABCD".indexOf(letter));
       const n = parseInt(text, 10);
       if (n >= 1 && n <= 4 && String(n) === text) return answerMcq(n - 1);
+      // anything else hands the screen back to the terminal
+      unstageChoice(curStep());
+      hideStage();
       echoCommand(text);
       if (isCommand(text)) { runShell(text); return; }
       plain("Answer with A, B, C, or D (or click an option). `hint` for help.", "warn");
