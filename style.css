@@ -559,9 +559,9 @@ aside {
 .m-land { fill: #434343; stroke: rgba(246, 246, 246, .45); stroke-width: .5; }
 .mini .m-land { stroke-width: .8; }
 .m-river { fill: none; stroke: #2f2f2f; stroke-linecap: round; stroke-linejoin: round; }
-.m-street { fill: none; stroke: rgba(246, 246, 246, .17); stroke-width: .35; stroke-linecap: round; stroke-linejoin: round; }
-.m-road { fill: none; stroke: rgba(246, 246, 246, .3); stroke-width: .8; stroke-linecap: round; }
-.mini .m-road { stroke: rgba(246, 246, 246, .22); stroke-width: 1.4; }
+.m-street { fill: none; stroke: rgba(246, 246, 246, .31); stroke-width: .35; stroke-linecap: round; stroke-linejoin: round; }
+.m-road { fill: none; stroke: rgba(246, 246, 246, .51); stroke-width: .8; stroke-linecap: round; }
+.mini .m-road { stroke: rgba(246, 246, 246, .39); stroke-width: 1.4; }
 .m-roadname { font-family: var(--sans); font-size: 3.2px; letter-spacing: .9px; fill: var(--text-3); font-weight: 600; }
 .m-label { font-family: var(--sans); font-size: 5px; letter-spacing: 1.6px; fill: var(--text-4); text-anchor: middle; font-weight: 600; }
 .m-label.water { fill: #4c4c4c; font-size: 6.5px; letter-spacing: 3px; }

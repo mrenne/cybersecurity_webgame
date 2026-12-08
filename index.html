@@ -5,10 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Ctrl-C, Ctrl-V — an interactive-fiction web game for AP Cybersecurity students</title>
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="menu.css">
 </head>
 <body>
   <header>
-    <div class="logo">^C</div>
+    <button type="button" class="logo" id="menu-btn" title="Main menu" aria-label="Main menu">^C</button>
     <div class="title-block">
       <div class="t1">CTRL-C, CTRL-V</div>
       <div class="t2">AN INTERACTIVE-FICTION WEB GAME FOR AP CYBERSECURITY STUDENTS</div>
@@ -81,6 +82,7 @@
           <code>help</code> commands · <code>hint</code> nudge<br>
           <code>man</code> field manual · <code>brief</code> objectives<br>
           <code>score</code> dossier · <code>chapters</code> progress<br>
+          <code>map</code> Port Calder · <code>menu</code> main menu<br>
           <code>ls -l</code> <code>cat</code> <code>grep</code> <code>tail</code> <code>chmod</code><br>
           <code>wifi</code> <code>mail</code> <code>argus</code> <code>mfa</code> <code>firewall</code>
         </div>
@@ -93,6 +95,7 @@
   <script src="acts/manifest.js"></script>
   <script src="assets/characters/characters.js"></script>
   <script src="assets/map/map-data.js"></script>
+  <script src="menu.js"></script>
   <script src="game.js"></script>
   <script>
     // keep the two AP-score readouts in sync

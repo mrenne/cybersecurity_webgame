@@ -39,7 +39,7 @@ No build step and no backend. Either:
   <http://localhost:8642>
 
 Progress is saved in the browser's localStorage, including partway through a
-chapter. Type `reset` in the terminal to wipe it.
+chapter. Choose New game in the main menu (or type `reset`) to wipe it.
 
 ## Story acts are encrypted
 
@@ -79,6 +79,8 @@ can play each act as they reach that unit during the year.
 - `index.html` — page shell (header, terminal, sidebar)
 - `style.css` — minimalist dark theme
 - `assets/` — League Spartan font (SIL Open Font License) and UI icons
+- `menu.js`, `menu.css` — main menu: continue, new game, chapter select, how to
+  play, settings, teacher notes, credits
 - `game.js` — engine: virtual filesystem, shell commands, story scenes and
   choices, tracked relationships, multiple-choice and free-answer modes,
   scoring by unit, save and resume
@@ -103,12 +105,11 @@ can play each act as they reach that unit during the year.
   (done); multiple endings
 - ~~Prologue~~ (done); Acts I–IV, reusing and expanding the training sims
 - Finale that replicates the full five-part Device Security Analysis FRQ
-- Chapter select, so students can start the act that matches where they are
-  in the course
 - End-of-act exam drills and a readiness report by unit
 
 ## Credits
 
+- Story by Mike Renne with help from generative AI technologies.
 - UI style and icons: [Minimalist UI](https://hazestormstudio.itch.io/minimalist-ui)
   by Hazestorm Studio
 - Font: League Spartan (Spartan MB), SIL Open Font License, included in

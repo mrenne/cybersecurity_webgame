@@ -60,8 +60,9 @@
       scoredFirstTry: state.scoredFirstTry, unitStats: state.unitStats,
       completed: state.completed, keys: state.keys,
       story: state.story, flags: state.flags, map: state.map,
-      missionActive: state.missionActive,
-      missionId: state.missionActive && cur() ? cur().id : null,
+      // until the player presses Continue, the chapter in progress is savedMissionId
+      missionActive: state.missionActive || !!state.savedMissionId,
+      missionId: state.missionActive && cur() ? cur().id : state.savedMissionId,
       checkpoint: state.checkpoint
     }));
   }
@@ -84,6 +85,18 @@
       return true;
     } catch (e) { return false; }
   }
+
+  // settings live apart from the save, so starting over keeps them
+  const SETTINGS_KEY = "ctrlc-ctrlv-settings";
+  const settings = { text: "normal", contrast: "off", typing: "typed", weather: "on" };
+  try { Object.assign(settings, JSON.parse(localStorage.getItem(SETTINGS_KEY)) || {}); } catch (e) { /* defaults */ }
+  function applySettings() {
+    const c = document.documentElement.classList;
+    c.toggle("text-large", settings.text === "large");
+    c.toggle("contrast", settings.contrast === "on");
+    c.toggle("weather-off", settings.weather === "off");
+  }
+  applySettings();
 
   // ---------------- text helpers ----------------
   function esc(s) {
@@ -172,7 +185,7 @@
 
   // typewriter (Enter skips)
   function typeLines(container, arr, done) {
-    const ctl = { skip: false };
+    const ctl = { skip: settings.typing === "instant" };
     state.typing = ctl;
     let li = 0, ci = 0, div = null;
     (function tick() {
@@ -402,15 +415,6 @@
     if (full && GEO.streets) s += '<path class="m-street" d="' + GEO.streets + '"/>';
     (GEO.named || []).forEach((st, i) => {
       s += '<path class="m-road"' + (full ? ' id="road-' + i + '"' : "") + ' d="' + st.d + '"/>';
-    });
-    if (full) (GEO.named || []).forEach((st, i) => {
-      s += '<text class="m-roadname" dy="-1.2"><textPath href="#road-' + i + '" startOffset="28%" text-anchor="middle">' +
-        esc(st.name) + "</textPath></text>";
-    });
-    // streets: the full map shows every block, the mini-map only the main roads
-    if (full && GEO.streets) s += '<path class="m-street" d="' + GEO.streets + '"/>';
-    (GEO.named || []).forEach((st, i) => {
-      s += '<path class="m-road" id="' + (full ? "road-" + i : "") + '" d="' + st.d + '"/>';
     });
     if (full) (GEO.named || []).forEach((st, i) => {
       s += '<text class="m-roadname" dy="-1.2"><textPath href="#road-' + i + '" startOffset="28%" text-anchor="middle">' +
@@ -646,7 +650,7 @@
           "  SECURITY     chmod <mode> <file> · sha256sum <file...> · mfa status|enable",
           "  COMMS        mail [n] · report <n> · argus alerts",
           "  REFERENCE    man <topic> · man (list topics)",
-          "  GAME         brief · chapters · start · score · hint · map · clear · reset",
+          "  GAME         brief · chapters · start · score · hint · map · menu · clear · reset",
         ], "dim2");
       }
     },
@@ -901,29 +905,18 @@
         state.mode = "busy";
         refreshPrompt();
         plain("verifying unlock code ...", "dim2");
-        (async function () {
-          let got = null, problem = null;
-          for (const m of locked) {
-            try { got = await unlockAct(m.id, code); }
-            catch (e) { problem = e; got = null; }
-            if (got) break;
-          }
+        tryUnlock(code).then(function (r) {
           state.mode = prevMode;
-          if (got) {
-            plain("ACCESS GRANTED — " + got.codename + " unlocked.", "ok");
-            plain("type `start " + (MISSIONS.indexOf(got) + 1) + "` to play it", "dim2");
-          } else if (problem && problem.message === "nocrypto") {
-            plain("unlock: this page can't decrypt. Open the game from https://, localhost, or the index.html file itself.", "err");
-          } else if (problem && /^load/.test(problem.message)) {
-            plain("unlock: couldn't load the encrypted chapter files (acts/). Is the folder complete?", "err");
-          } else {
-            plain("ACCESS DENIED — that code doesn't match any locked chapter.", "err");
-          }
+          if (r.got) {
+            plain("ACCESS GRANTED — " + r.message, "ok");
+            plain("type `start " + (MISSIONS.indexOf(r.got) + 1) + "` to play it", "dim2");
+          } else plain("ACCESS DENIED — " + r.message, "err");
           refreshPrompt();
           updateSidebar();
-        })();
+        });
       }
     },
+    menu: { desc: "back to the main menu", run: function () { menu.open(); } },
     map: { desc: "open the Port Calder map", run: function () { openMap(); } },
     brief: {
       desc: "review current objectives",
@@ -1130,6 +1123,20 @@
     state.keys[id] = normCode(code);
     save();
     return ch;
+  }
+  // try a teacher code on every locked act: { got, message }
+  async function tryUnlock(code) {
+    let problem = null;
+    for (const m of MISSIONS.filter(x => x.locked)) {
+      try {
+        const got = await unlockAct(m.id, code);
+        if (got) return { got: got, message: got.codename + " unlocked." };
+      } catch (e) { problem = e; }
+    }
+    return { got: null, message:
+      problem && problem.message === "nocrypto" ? "This page can't decrypt. Open the game from https://, localhost, or the index.html file itself."
+      : problem && /^load/.test(problem.message) ? "Couldn't load the encrypted chapter files (acts/). Is the folder complete?"
+      : "That code doesn't match any locked chapter." };
   }
   async function restoreUnlocks() {
     for (const id of Object.keys(state.keys)) {
@@ -1692,6 +1699,7 @@
 
     // the map opens over anything without changing what the game is waiting for
     if (/^map$/i.test(text)) { openMap(); return; }
+    if (/^menu$/i.test(text)) { menu.open(); return; }
 
     if (state.mode === "continue") {
       // a command skips the rest of a staged conversation (it stays in the feed)
@@ -1821,8 +1829,12 @@
   });
 
   // ---------------- boot ----------------
-  function boot() {
-    const resumed = load();
+  let inSession = false;    // false until the player leaves the menu the first time
+  let resumed = false;      // there is a saved game
+
+  // startAt: chapter to start once the saved game is back (from the Chapters list)
+  function begin(startAt) {
+    inSession = true;
     // quick boot sequence, then it clears away for the title screen
     const seq = document.createElement("div");
     seq.className = "boot-seq";
@@ -1844,18 +1856,18 @@
       sinkEl = null;
       setTimeout(() => {
         seq.classList.add("fade");
-        setTimeout(() => { seq.remove(); showTitle(resumed); }, 420);
+        setTimeout(() => { seq.remove(); showTitle(resumed, startAt); }, 420);
       }, 380);
     })();
   }
 
   function fitTitleScreen() {
     const el = document.querySelector(".title-screen.centered");
-    if (el) el.style.minHeight = Math.max(0, termEl.clientHeight - 24) + "px";
+    if (el) el.style.minHeight = Math.max(0, (termEl.clientHeight - 24) / (settings.text === "large" ? 1.2 : 1)) + "px";
   }
   window.addEventListener("resize", fitTitleScreen);
 
-  function showTitle(resumed) {
+  function showTitle(resumed, startAt) {
     const screen = document.createElement("div");
     screen.className = "title-screen" + (resumed ? "" : " centered");
     outputEl.appendChild(screen);
@@ -1867,7 +1879,9 @@
       restoreUnlocks().then(() => {
         const idx = MISSIONS.findIndex(m => m.id === state.savedMissionId);
         if (idx >= 0 && !MISSIONS[idx].locked) { state.missionIdx = idx; state.missionActive = true; }
+        state.savedMissionId = null;
         afterLogin(true);
+        if (startAt !== undefined && !state.missionActive && available(startAt)) startMission(startAt);
         inputEl.focus();
       });
     } else {
@@ -1930,5 +1944,75 @@
     updateSidebar();
   }
 
-  boot();
+  // ---------------- main menu ----------------
+  const NEW_GAME = "ctrlc-ctrlv-new";
+  // story acts still being written (hidden once the real act is in MISSIONS)
+  const COMING = [["Act I: Inside Job", 2], ["Act II: Dead Water", 3], ["Act III: Breach", 4], ["Act IV: Ghost in the Machine", 5]];
+
+  // "PROLOGUE — FIRST SHIFT" -> "Prologue: First Shift"
+  function niceTitle(m) {
+    return m.codename.replace(" — ", ": ").replace(/[A-Z]+/g, w => /^[IVX]+$/.test(w) ? w : w[0] + w.slice(1).toLowerCase());
+  }
+  function activeMission() {
+    return state.missionActive ? cur() : inSession ? null : MISSIONS.find(m => m.id === state.savedMissionId) || null;
+  }
+  function chapterRows() {
+    const active = activeMission();
+    const row = (m) => {
+      const i = MISSIONS.indexOf(m);
+      const r = { title: niceTitle(m), note: (isActRow(m) ? "Unit " : "Training, Unit ") + m.unit, index: i };
+      if (m === active) { r.action = "Continue"; r.playing = true; }
+      else if (state.completed.includes(m.id)) r.status = "Complete";
+      else if (!available(i)) r.status = "Locked";
+      else if (active) r.status = "Finish your current chapter first";
+      else { r.action = "Play"; if (!state.agent) r.playing = true; }
+      return r;
+    };
+    const acts = MISSIONS.filter(isActRow).map(row);
+    COMING.forEach(([title, unit]) => {
+      const act = title.split(":")[0].toUpperCase() + " ";
+      if (!MISSIONS.some(m => (m.codename + " ").startsWith(act))) acts.push({ title: title, note: "Unit " + unit, status: "In development" });
+    });
+    return acts.concat(MISSIONS.filter(m => !isActRow(m)).map(row));
+  }
+  function isActRow(m) { return isChapter(m) || !!m.locked; }
+
+  const menu = window.createMenu({
+    settings: settings,
+    saveSettings() {
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+      applySettings();
+      placeStage();
+    },
+    info() {
+      const active = activeMission(), n = nextAvailable();
+      return {
+        agent: state.agent, inSession: inSession,
+        playing: active && niceTitle(active), next: n >= 0 ? niceTitle(MISSIONS[n]) : null,
+        chapters: chapterRows(), hasLocked: MISSIONS.some(m => m.locked)
+      };
+    },
+    resume() { if (inSession) { placeStage(); inputEl.focus(); } else begin(); },
+    newGame() {
+      if (!state.agent) { if (inSession) inputEl.focus(); else begin(); return; }
+      // a reload is the surest way to a clean state
+      localStorage.removeItem(SAVE_KEY);
+      sessionStorage.setItem(NEW_GAME, "1");
+      location.reload();
+    },
+    play(i) { if (!inSession) begin(i); else { if (!state.missionActive && state.mode === "shell") startMission(i); inputEl.focus(); } },
+    async unlock(code) {
+      const r = await tryUnlock(code);
+      updateSidebar();
+      return { ok: !!r.got, message: r.message };
+    }
+  });
+  document.getElementById("menu-btn").addEventListener("click", () => menu.open());
+
+  resumed = load();
+  updateSidebar();
+  const skipMenu = sessionStorage.getItem(NEW_GAME);
+  sessionStorage.removeItem(NEW_GAME);
+  // unlocked acts must be back before the menu lists them
+  restoreUnlocks().then(() => { if (skipMenu && !resumed) begin(); else menu.open(); });
 })();
