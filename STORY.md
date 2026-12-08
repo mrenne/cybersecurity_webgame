@@ -44,7 +44,7 @@ over, one question is still unanswered: **who is Ctrl-V?**
 - **Theo Reyes** — the quiet sysadmin who keeps the building's badge and
   access systems running.
 - **Kestrel** — an anonymous voice in your terminal who says they want to help.
-- **ARGUS** — the NCDF's AI security analyst. Fast, articulate, and usually right.
+- **ARGO** — the NCDF's AI security analyst. Fast, articulate, and usually right.
 - **Ctrl-C** — a group that says it is exposing government negligence.
 - **Ctrl-V** — unknown.
 
@@ -57,7 +57,7 @@ course during the year never hit content they haven't learned yet.
 
 | Act | Title | AP Unit |
 |---|---|---|
-| Prologue | First Shift | Unit 1 — Introduction to Security |
+| Prologue | Awake | Unit 1 — Introduction to Security |
 | Act I | Inside Job | Unit 2 — Securing Spaces |
 | Act II | Dead Water | Unit 3 — Securing Networks |
 | Act III | Breach | Unit 4 — Securing Devices |
@@ -72,7 +72,7 @@ started from a chapter menu, for students at a later point in the course.
 
 ## The Acts
 
-### Prologue — First Shift *(Unit 1)*
+### Prologue — Awake *(Unit 1)*
 HQ calls you in early while you're at a café, and you need to get online safely.
 At your new desk, your inbox is already waiting, Director Vale gives you a
 strange piece of advice, and that night a message from someone called Kestrel

@@ -96,6 +96,8 @@ def build(creator, cast, parts_idx, color_name):
                 body = p.get("bodyShapeId")
             base.append(p)
         for expr, face in ch["expressions"].items():
+            if expr in ch.get("handDrawn", []):   # retouched by hand: keep the PNG as it is
+                continue
             layers = []
             face_types = set()
             face_parts = [find_part(parts_idx, color_name, s["name"], s.get("color"), body) for s in face]

@@ -324,8 +324,8 @@ main {
 .block.transmission .block-label img.ico { filter: invert(1); opacity: .6; }
 .block.transmission .line { color: #1e1e1e; font-size: 14.5px; }
 
-/* ARGUS */
-.block.argus .block-label { color: var(--text); }
+/* ARGO */
+.block.argo .block-label { color: var(--text); }
 
 /* ---------- character stage (visual-novel layer) ---------- */
 #terminal-wrap { position: relative; }

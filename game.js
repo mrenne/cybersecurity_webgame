@@ -28,7 +28,7 @@
     mail: [],
     reported: [],
     firewall: [],
-    env: {},                // per-chapter environment (wifi, argus alerts, mfa ...)
+    env: {},                // per-chapter environment (wifi, argo alerts, mfa ...)
     history: [],
     histIdx: -1,
     xp: 0,
@@ -128,7 +128,7 @@
   const BLOCK_ICONS = {
     scene: "Location", choice: "Message", mcq: "Idea", askview: "FilesSearch",
     explain: "Tick", mailview: "Mail", manview: "Books", hq: "Notification",
-    intel: "Books", debrief: "Flag", scoreview: "IDcard", argus: "EyeWatching",
+    intel: "Books", debrief: "Flag", scoreview: "IDcard", argo: "EyeWatching",
     transmission: "WalkieTalkie"
   };
 
@@ -219,7 +219,7 @@
   // from assets/characters/characters.js (tools/make-characters.py); other
   // speakers get a name tag only. Every line is also logged to the feed.
   const CHARACTERS = window.CHARACTERS || {};
-  const SPEAKERS = { argus: "ARGUS" };
+  const SPEAKERS = { argo: "ARGO" };
   Object.values(CHARACTERS).forEach(c => Object.values(c.moods).forEach(src => { new Image().src = src; }));
   function speakerTag(who) {
     return (CHARACTERS[who] && CHARACTERS[who].tag) || SPEAKERS[who] || String(who).toUpperCase();
@@ -648,7 +648,7 @@
           "               head/tail [-n N] <file> · grep [-i] <pattern> <file>",
           "  NETWORK      wifi scan · wifi status · firewall list|deny|allow <ip>",
           "  SECURITY     chmod <mode> <file> · sha256sum <file...> · mfa status|enable",
-          "  COMMS        mail [n] · report <n> · argus alerts",
+          "  COMMS        mail [n] · report <n> · argo alerts",
           "  REFERENCE    man <topic> · man (list topics)",
           "  GAME         brief · chapters · start · score · hint · map · menu · clear · reset",
         ], "dim2");
@@ -779,7 +779,7 @@
         if (!w) return plain("wifi: no wireless adapter on this host (wired connection)", "dim2");
         const sub = argv[0] || "status";
         if (sub === "scan") {
-          plain("scanning ......... " + w.networks.length + " networks found", "dim2");
+          plain(w.saved ? "out of range · last scan: Grindhouse Café, this morning" : "scanning ......... " + w.networks.length + " networks found", "dim2");
           plain("  #  SSID                    BSSID               CH  SIGNAL  SECURITY", "dim2");
           w.networks.forEach((n, i) => plain("  " + (i + 1) + "  " + fmt(n.ssid).padEnd(23) + " " +
             n.bssid.padEnd(19) + " " + String(n.ch).padStart(2) + "  " + (n.signal + "%").padStart(5) + "   " + n.sec));
@@ -792,18 +792,18 @@
         plain("usage: wifi scan | wifi status", "err");
       }
     },
-    argus: {
+    argo: {
       desc: "NCDF AI security analyst",
       run: function (argv) {
         const sub = argv[0];
-        if (!sub) return lines(["ARGUS — NCDF AI security analyst", "  argus alerts    show alerts assigned to you"], "dim2");
+        if (!sub) return lines(["ARGO — NCDF AI security analyst", "  argo alerts    show alerts assigned to you"], "dim2");
         if (sub === "alerts") {
-          const a = state.env.argus;
-          if (!a || !a.length) return plain("ARGUS: no alerts assigned to you right now.", "dim2");
-          block(a, "argus", "ARGUS · AI SECURITY ANALYST");
+          const a = state.env.argo;
+          if (!a || !a.length) return plain("ARGO: no alerts assigned to you right now.", "dim2");
+          block(a, "argo", "ARGO · AI SECURITY ANALYST");
           return;
         }
-        plain("argus: unknown subcommand '" + sub + "'. Try: argus alerts", "err");
+        plain("argo: unknown subcommand '" + sub + "'. Try: argo alerts", "err");
       }
     },
     mfa: {
@@ -1930,7 +1930,7 @@
         "  * Knowledge checks are AP-style multiple choice. First-try",
         "    accuracy feeds your projected AP score (top right).",
         "",
-        "Type `start` to begin PROLOGUE — FIRST SHIFT."
+        "Type `start` to begin PROLOGUE — AWAKE."
       ], "hq", "NCDF FELLOWS PROGRAM");
     } else if (state.missionActive) {
       refreshPrompt();
@@ -1949,7 +1949,7 @@
   // story acts still being written (hidden once the real act is in MISSIONS)
   const COMING = [["Act I: Inside Job", 2], ["Act II: Dead Water", 3], ["Act III: Breach", 4], ["Act IV: Ghost in the Machine", 5]];
 
-  // "PROLOGUE — FIRST SHIFT" -> "Prologue: First Shift"
+  // "PROLOGUE — AWAKE" -> "Prologue: Awake"
   function niceTitle(m) {
     return m.codename.replace(" — ", ": ").replace(/[A-Z]+/g, w => /^[IVX]+$/.test(w) ? w : w[0] + w.slice(1).toLowerCase());
   }

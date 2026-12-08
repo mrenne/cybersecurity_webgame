@@ -3,7 +3,7 @@
 // Loaded after missions.js; chapters go in front of the
 // training simulations.
 //
-// PROLOGUE — First Shift  (AP Unit 1: Introduction to Security)
+// PROLOGUE — Awake  (AP Unit 1: Introduction to Security)
 //   1.1 social engineering · 1.2 suspicious logins · 1.3 public
 //   Wi-Fi · 1.4 AI-powered attacks · 1.5 AI in cyber defense
 //
@@ -23,7 +23,7 @@ const WIFI_NETWORKS = [
 ];
 
 // The overnight password attack on the player's portal account.
-// ARGUS's summary and the raw log are built from the same data so
+// ARGO's summary and the raw log are built from the same data so
 // they always agree.
 const ATTACK_IP = "185.220.101.7";
 const ATTACK_GAPS = [3, 2, 3, 3, 2, 3, 2, 3, 3, 2, 3, 3, 2, 3, 2, 3, 3, 2, 3, 3, 2, 3, 3];
@@ -60,7 +60,7 @@ function signinLog(u) {
   return L;
 }
 
-function argusAlerts(u) {
+function argoAlerts(u) {
   const times = attackTimes();
   const secs = times[times.length - 1] - times[0];
   return [
@@ -79,7 +79,7 @@ function argusAlerts(u) {
     "",
     "LOW     Badge reader B-2 (basement server annex): firmware update available",
     "",
-    "ARGUS recommends. A human analyst confirms. Verify before acting."
+    "ARGO recommends. A human analyst confirms. Verify before acting."
   ];
 }
 
@@ -119,7 +119,7 @@ function workstationFs(u) {
         "welcome.txt": F([
           "NCDF PORT CALDER - DESK 14",
           "Mail:     mail",
-          "ARGUS:    argus alerts",
+          "ARGO:     argo alerts",
           "Account:  mfa status",
           "Manual:   man"
         ], 0o644, u, u, "Mon 08:00")
@@ -187,10 +187,10 @@ const PROLOGUE_MAIL = [
     ]
   },
   {
-    from: "argus@ncdf.gov",
+    from: "argo@ncdf.gov",
     subject: "Inbox triage: 1 message flagged",
     body: [
-      "ARGUS AUTOMATED TRIAGE",
+      "ARGO AUTOMATED TRIAGE",
       "",
       "I analyzed the 4 messages delivered to your inbox.",
       "  flagged as likely phishing: 1   (confidence 0.97)",
@@ -198,7 +198,7 @@ const PROLOGUE_MAIL = [
       "NCDF policy: an analyst must confirm before I quarantine a message.",
       "Review your inbox and report anything malicious with `report <n>`.",
       "",
-      "- ARGUS"
+      "- ARGO"
     ]
   }
 ];
@@ -233,8 +233,8 @@ const MAP_LABELS = [
 const PROLOGUE = {
   id: "p0",
   kind: "chapter",
-  codename: "PROLOGUE — FIRST SHIFT",
-  titleCard: ["PROLOGUE", "FIRST SHIFT"],
+  codename: "PROLOGUE — AWAKE",
+  titleCard: ["PROLOGUE", "AWAKE"],
   unit: 1,
   tagline: "Unit 1 · Introduction to Security",
   storm: 6,                 // Hurricane Imelda: days until landfall
@@ -320,48 +320,16 @@ const PROLOGUE = {
         }
       ]
     },
-    {
-      id: "p-twin", type: "mcq", xp: 20,
-      objective: "Spot the evil twin",
-      question: "Two networks broadcast the name Grindhouse_Guest. Which evidence BEST shows that the 96%, OPEN one is an evil twin?",
-      options: [
-        "Its stronger signal proves it is the café's main access point",
-        "It is OPEN while the café's real network requires a WPA2 password, and its BSSID doesn't match the café's other access points (3c:84:6a:...)",
-        "It broadcasts on channel 6",
-        "Its name contains an underscore"
-      ],
-      answer: 1,
-      explain: [
-        "LO 1.3.B — In an evil twin attack, an adversary sets up an access",
-        "point with the same or a similar SSID as a real network. Victims who",
-        "join it send their traffic through the adversary.",
-        "",
-        "The receipt says the real network uses WPA2 with a password, and the",
-        "café's real access points share the hardware prefix 3c:84:6a. The",
-        "impostor is OPEN, has an unrelated BSSID, and a suspiciously strong",
-        "signal (it's probably in someone's backpack a few tables away).",
-        "",
-        "LO 1.3.C — Make sure the network you join exactly matches the one you",
-        "intend to join. HTTPS traffic stays encrypted even on an evil twin,",
-        "but a fake sign-in page can still steal anything you type into it.",
-        "See `man wifi`."
-      ],
-      hints: [
-        "Run `cat receipt.txt` and compare the café's real Wi-Fi details with each network in `wifi scan`.",
-        "Compare the SECURITY column and the first half of each BSSID."
-      ],
-      enter: function (state) {
-        if (!state.env.wifi) return;
-        state.env.wifi.connected = state.flags.vpn ? "{CODENAME}-phone (NCDF VPN active)" : "Grindhouse_Guest (WPA2-PSK, 3c:84:6a:1f:22:07)";
-      }
-    },
 
     // ---------------- Scene 2: Director Vale ----------------
     {
       id: "p-vale", icon: "IDcard", type: "scene", place: "office",
       cast: { left: "vale" },
       label: "NCDF PORT CALDER FIELD OFFICE · 200 HARBOR AVE · 07:56",
-      enter: function (state) { state.flags.metVale = true; },
+      enter: function (state) {
+        state.flags.metVale = true;
+        if (state.env.wifi) state.env.wifi.saved = true;   // out of range now: `wifi scan` shows the café list
+      },
       text: function (state) {
         const f = state.flags;
         const opener = f.vpn ? [
@@ -378,16 +346,61 @@ const PROLOGUE = {
           "Director Imogen Vale's office is on the fourth floor. She doesn't get up.",
           "@vale \"{CODENAME}. Sit.\" She reads something on her screen, then looks at you over the top of it."
         ].concat(opener).concat([
-          "",
-          "@vale:stern \"Orientation was supposed to be a week of training videos. It isn't anymore. Ctrl-C has been in the news for a month, there's a hurricane coming, and I'm short-staffed. You'll learn on live cases.\"",
-          "She leans forward.",
-          "@vale:neutral \"One more thing. If I ever ask you to do something that doesn't feel right, I'll say this first:\"",
-          "",
-          "@vale >> \"The gulls are flying inland.\"",
-          "",
-          "@vale \"If I don't say it, it isn't me.\""
+          "@vale:neutral She turns her screen around. It's a list of every Wi-Fi network on Wharf Street this morning, and two of them have the same name."
         ]);
       }
+    },
+    {
+      id: "p-twin", type: "mcq", xp: 20,
+      cast: { left: "vale" },
+      objective: "Tell Vale how to spot the fake network",
+      question: "@vale \"Two networks called Grindhouse_Guest. The one at 96 percent was the fake. Prove it.\"",
+      options: [
+        "\"Its signal was much stronger than the other one's.\"",
+        "\"It was using channel 6, and real networks don't.\"",
+        "\"Two real networks can never have the same name.\"",
+        "\"It had no password, and its BSSID didn't fit the café's.\""
+      ],
+      answer: 3,
+      replies: [
+        ["@vale \"Strong means close. The café's own equipment is close too.\" She doesn't look away. \"You had a receipt with the real network's details on it. Use it.\""],
+        ["@vale \"They were both on channel 6. Read the list again.\" She waits. \"Find something that's different.\""],
+        ["@vale \"This building has thirty access points, and they all use one name. That's normal.\" She taps the two lines. \"The names match. What doesn't?\""],
+        ["@vale \"Correct. The café's network asks for a password. That one took anybody. And the hardware address belongs to somebody else.\"",
+         "@vale:stern \"Anyone can copy a name, Fellow. Remember that. It isn't only true of Wi-Fi.\""]
+      ],
+      explain: [
+        "LO 1.3.B — In an evil twin attack, an adversary sets up an access",
+        "point with the same or a similar SSID as a real network. Victims who",
+        "join it send their traffic through the adversary.",
+        "",
+        "The receipt says the real network uses WPA2 with a password, and the",
+        "café's access points share the hardware prefix 3c:84:6a. The impostor",
+        "is OPEN and has an unrelated BSSID. A strong signal only means the",
+        "device is nearby.",
+        "",
+        "LO 1.3.C — Make sure the network you join exactly matches the one you",
+        "intend to join. HTTPS traffic stays encrypted even on an evil twin,",
+        "but a fake sign-in page can still steal anything you type into it.",
+        "See `man wifi`."
+      ],
+      hints: [
+        "Your laptop saved this morning's list. Run `wifi scan`, then `cat receipt.txt`, and compare them.",
+        "Compare the SECURITY column and the first half of each BSSID."
+      ]
+    },
+    {
+      id: "p-code", type: "scene",
+      cast: { left: "vale" },
+      text: [
+        "@vale:stern \"Orientation was supposed to be a week of training videos. It isn't anymore. Ctrl-C has been in the news for a month, there's a hurricane coming, and I'm short-staffed. You'll learn on live cases.\"",
+        "She leans forward.",
+        "@vale:neutral \"One more thing. If I ever ask you to do something that doesn't feel right, I'll say this first:\"",
+        "",
+        "@vale >> \"The gulls are flying inland.\"",
+        "",
+        "@vale \"If I don't say it, it isn't me.\""
+      ]
     },
     {
       id: "p-vale-choice", type: "choice",
@@ -438,7 +451,7 @@ const PROLOGUE = {
       hints: ["Scroll up. Vale said it a moment ago."]
     },
 
-    // ---------------- Scene 3: Dana, Theo, ARGUS ----------------
+    // ---------------- Scene 3: Dana, Theo, ARGO ----------------
     {
       id: "p-dana", icon: "Computer", type: "scene",
       cast: { right: "dana" },
@@ -451,9 +464,9 @@ const PROLOGUE = {
         "@dana Near the elevators, a quiet man in a cardigan is fixing a badge reader with a tiny screwdriver. \"That's Theo Reyes,\" Dana says. \"He keeps the badge system running. Theo, this is our new Fellow.\"",
         "@theo Theo looks up and smiles. \"Welcome. If your badge ever gives you trouble, come find me.\"",
         "",
-        "@dana The biggest wall screen shows a slowly turning sphere of light surrounded by scrolling alerts. \"And that,\" Dana says, \"is ARGUS. Our AI analyst. It reads every log in the building, all day, every day. It's fast, and it's usually right.\" She shrugs. \"Usually.\"",
+        "@dana The biggest wall screen shows a slowly turning sphere of light surrounded by scrolling alerts. \"And that,\" Dana says, \"is ARGO. Our AI analyst. It reads every log in the building, all day, every day. It's fast, and it's usually right.\" She shrugs. \"Usually.\"",
         "",
-        "@dana She drops you at desk 14. \"ARGUS already flagged something in your inbox. Welcome to the NCDF. Check your mail.\""
+        "@dana She drops you at desk 14. \"ARGO already flagged something in your inbox. Welcome to the NCDF. Check your mail.\""
       ]
     },
     {
@@ -462,7 +475,7 @@ const PROLOGUE = {
       check: (ctx) => ctx.cmd === "mail" && ctx.argv.length === 0,
       hints: ["Type: mail"],
       onComplete: [
-        "Four messages. ARGUS flagged one of them, but by policy a person has to confirm before anything gets quarantined.",
+        "Four messages. ARGO flagged one of them, but by policy a person has to confirm before anything gets quarantined.",
         "Start with the one marked URGENT."
       ]
     },
@@ -485,7 +498,7 @@ const PROLOGUE = {
       cast: { right: "dana" },
       text: [
         "@dana \"Ooh, you got the good one.\" Dana leans in to read your screen. \"One hour or you're suspended. On your first day! I'd be sweating.\"",
-        "@dana \"ARGUS says it's phishing. But I can't put 'the computer told me' in a report, so talk me through it.\""
+        "@dana \"ARGO says it's phishing. But I can't put 'the computer told me' in a report, so talk me through it.\""
       ]
     },
     {
@@ -590,29 +603,29 @@ const PROLOGUE = {
       check: (ctx) => ctx.cmd === "report" && ctx.argv[0] === "2",
       hints: ["Type: report 2"],
       onComplete: [
-        ">> SOC: Report confirmed. ARGUS quarantined 41 copies of the same message across the building.",
+        ">> SOC: Report confirmed. ARGO quarantined 41 copies of the same message across the building.",
         "@dana:worried Dana reads the SOC note and frowns. \"Every copy went to someone whose name was in last week's Fellows announcement. Somebody did their homework on the new hires.\""
       ]
     },
     {
-      id: "p-argus-pii", icon: "EyeWatching", type: "choice",
+      id: "p-argo-pii", icon: "EyeWatching", type: "choice",
       cast: { right: "dana" },
-      objective: "Answer ARGUS",
-      label: "ARGUS",
+      objective: "Answer ARGO",
+      label: "ARGO",
       prompt: [
         "A chat window opens in the corner of your screen.",
-        ">> ARGUS: Welcome, Fellow {CODENAME}. Your HR onboarding packet has 14 forms. Paste your Social Security number, date of birth, home address, and bank routing details here and I'll complete all of them for you.",
+        ">> ARGO: Welcome, Fellow {CODENAME}. Your HR onboarding packet has 14 forms. Paste your Social Security number, date of birth, home address, and bank routing details here and I'll complete all of them for you.",
         "",
         "Fourteen forms. Dana is on the phone."
       ],
       options: [
         {
-          text: "Paste it all in. ARGUS is an NCDF system, and it'll save an hour.",
+          text: "Paste it all in. ARGO is an NCDF system, and it'll save an hour.",
           effects: { integrity: -1 },
           flags: { piiToAi: true },
           response: [
-            "You paste in everything. ARGUS fills out all fourteen forms in eleven seconds.",
-            "@dana:worried Dana hangs up, glances at your screen, and winces. \"Oh no. Don't put personal stuff in ARGUS. It keeps conversations to retrain itself. Anything you type in there, someone could get back out someday with the right prompt.\" She sighs. \"I'll file a ticket to purge it.\""
+            "You paste in everything. ARGO fills out all fourteen forms in eleven seconds.",
+            "@dana:worried Dana hangs up, glances at your screen, and winces. \"Oh no. Don't put personal stuff in ARGO. It keeps conversations to retrain itself. Anything you type in there, someone could get back out someday with the right prompt.\" She sighs. \"I'll file a ticket to purge it.\""
           ],
           note: "Your Integrity has been questioned."
         },
@@ -620,14 +633,14 @@ const PROLOGUE = {
           text: "Close the chat and fill out the forms yourself in the HR portal.",
           effects: { integrity: 1 },
           response: [
-            "@dana:grin It takes forty minutes and another coffee. When Dana gets off the phone, she sees what you're doing and nods. \"Good instinct. ARGUS feeds conversations back into its training. You don't want your Social Security number living inside an AI model.\""
+            "@dana:grin It takes forty minutes and another coffee. When Dana gets off the phone, she sees what you're doing and nods. \"Good instinct. ARGO feeds conversations back into its training. You don't want your Social Security number living inside an AI model.\""
           ]
         },
         {
-          text: "Ask ARGUS which forms are required and what each one needs, then type your personal details only into the HR portal.",
+          text: "Ask ARGO which forms are required and what each one needs, then type your personal details only into the HR portal.",
           effects: { integrity: 1 },
           response: [
-            "ARGUS gives you a tidy checklist. You type the actual numbers yourself, into the HR portal.",
+            "ARGO gives you a tidy checklist. You type the actual numbers yourself, into the HR portal.",
             "@dana:grin Dana, off the phone, approves. \"That's how you use it. Let it help with the work, and keep your personal data out of the chat. It feeds conversations back into its training.\""
           ]
         }
@@ -696,20 +709,20 @@ const PROLOGUE = {
       id: "p-afternoon", icon: "Notification", type: "scene", place: "office",
       cast: { right: "dana" },
       label: "DESK 14 · 14:05",
-      enter: function (state) { state.env.argus = argusAlerts(accountName(state)); },
+      enter: function (state) { state.env.argo = argoAlerts(accountName(state)); },
       text: [
         "You've been back at your desk for half an hour when Dana's chair rolls up again. She isn't smiling this time.",
-        "@dana:worried \"So. ARGUS just pinged me about you. Not about something you did. About something that happened to you.\" She points at your terminal. \"Check your alerts. Then check its work. Always check its work.\""
+        "@dana:worried \"So. ARGO just pinged me about you. Not about something you did. About something that happened to you.\" She points at your terminal. \"Check your alerts. Then check its work. Always check its work.\""
       ]
     },
     {
       id: "p-alerts", type: "task", xp: 10,
-      objective: "Check your ARGUS alerts (`argus alerts`)",
-      check: (ctx) => ctx.cmd === "argus" && ctx.argv[0] === "alerts",
-      hints: ["Type: argus alerts"],
+      objective: "Check your ARGO alerts (`argo alerts`)",
+      check: (ctx) => ctx.cmd === "argo" && ctx.argv[0] === "alerts",
+      hints: ["Type: argo alerts"],
       onComplete: [
-        "According to ARGUS, someone tried to break into your account last night.",
-        "Before you believe it, verify it against the raw log ARGUS cites: /var/log/portal/signin.log"
+        "According to ARGO, someone tried to break into your account last night.",
+        "Before you believe it, verify it against the raw log ARGO cites: /var/log/portal/signin.log"
       ]
     },
     {
@@ -721,7 +734,7 @@ const PROLOGUE = {
         "Type: cat /var/log/portal/signin.log",
         "To see only your account's events: grep {user} /var/log/portal/signin.log"
       ],
-      onComplete: ["The raw log backs up what ARGUS reported. Now pull the evidence out of it."]
+      onComplete: ["The raw log backs up what ARGO reported. Now pull the evidence out of it."]
     },
     {
       id: "p-ip", type: "answer", xp: 15,
@@ -776,12 +789,12 @@ const PROLOGUE = {
     {
       id: "p-verify", type: "mcq", xp: 20,
       cast: { right: "dana" },
-      objective: "Explain why you checked ARGUS's work",
-      question: "@dana:worried Back to the Vale voice. \"ARGUS told you all of this in one screen, and ARGUS was right. Why did I pay you to read the log?\"",
+      objective: "Explain why you checked ARGO's work",
+      question: "@dana:worried Back to the Vale voice. \"ARGO told you all of this in one screen, and ARGO was right. Why did I pay you to read the log?\"",
       options: [
-        "\"Because ARGUS can only see yesterday's events.\"",
-        "\"Because raw logs are always better, so we don't really need ARGUS.\"",
-        "\"Because ARGUS is fast but can be wrong, so a person checks it against the source.\"",
+        "\"Because ARGO can only see yesterday's events.\"",
+        "\"Because raw logs are always better, so we don't really need ARGO.\"",
+        "\"Because ARGO is fast but can be wrong, so a person checks it against the source.\"",
         "\"Because it's against the law for an AI to read log files.\""
       ],
       answer: 2,
@@ -790,7 +803,7 @@ const PROLOGUE = {
         ["@dana \"Two and a half million events last night. You want to read those? I'll get you a snack.\" She shakes her head. \"We need it. So why not just believe it?\""],
         ["@dana \"That's it. It got two and a half million events down to thirty-five. I couldn't do that in a year.\"",
          "@dana:worried \"But it sounds exactly as sure when it's wrong. And somebody could be trying to make it wrong. So we look.\""],
-        ["@dana \"If that were true, we'd all be in jail, and ARGUS would be running the place.\" She glances at the big screen. \"What could go wrong if we acted on everything it said?\""]
+        ["@dana \"If that were true, we'd all be in jail, and ARGO would be running the place.\" She glances at the big screen. \"What could go wrong if we acted on everything it said?\""]
       ],
       explain: [
         "LO 1.5.B — AI tools can sort millions of events far faster than people.",
@@ -798,7 +811,7 @@ const PROLOGUE = {
         "to manipulate it, so a knowledgeable person checks it against reliable,",
         "non-AI sources before anyone acts. See `man ai`."
       ],
-      hints: ["Both things are true: ARGUS is useful, and ARGUS can be wrong."]
+      hints: ["Both things are true: ARGO is useful, and ARGO can be wrong."]
     },
     {
       id: "p-pass", type: "mcq", xp: 20,
@@ -957,8 +970,8 @@ const PROLOGUE = {
       id: "p-d1", type: "mcq", xp: 20, label: "DEBRIEF DRILL 1/6",
       when: (s) => s.flags.drillP,
       question: "At a crowded festival, nobody near the main stage can connect to the event Wi-Fi. Investigators find a device broadcasting a powerful signal in the same frequency range as the access points. What kind of attack is this?",
-      options: ["Evil twin", "Jamming", "War driving", "Phishing"],
-      answer: 1,
+      options: ["Evil twin", "War driving", "Phishing", "Jamming"],
+      answer: 3,
       explain: [
         "LO 1.3.B — Jamming floods an area with a strong signal in the same",
         "frequency range as the wireless network, so legitimate traffic can't",
@@ -970,8 +983,8 @@ const PROLOGUE = {
       id: "p-d2", type: "mcq", xp: 20, label: "DEBRIEF DRILL 2/6",
       when: (s) => s.flags.drillP,
       question: "A car slowly circles an office park for an hour. Inside, a laptop with a large antenna logs the names and security types of every wireless network it can detect from the road. What is the adversary doing?",
-      options: ["Jamming", "War driving", "Credential stuffing", "Running an evil twin"],
-      answer: 1,
+      options: ["War driving", "Jamming", "Credential stuffing", "Running an evil twin"],
+      answer: 0,
       explain: [
         "LO 1.3.B — War driving means moving around a target to detect wireless",
         "beacons, learn what kind of networks are in use, and find where the",
@@ -985,11 +998,11 @@ const PROLOGUE = {
       question: "An adversary buys a ready-made ransomware kit online and uses it against servers that haven't been patched for a well-known vulnerability. How would this adversary MOST likely be classified?",
       options: [
         "High-skilled, because ransomware is an advanced threat",
-        "Low-skilled, because they rely on tools made by others that exploit known vulnerabilities",
         "High-skilled, because they found a zero-day vulnerability",
+        "Low-skilled, because they rely on tools made by others",
         "It can't be classified without knowing the adversary's motivation"
       ],
-      answer: 1,
+      answer: 2,
       explain: [
         "LO 1.3.A — Low-skilled adversaries use malicious tools created by",
         "others, often bought online, that exploit known vulnerabilities.",
@@ -1005,11 +1018,11 @@ const PROLOGUE = {
       question: "A traveler connects to hotel Wi-Fi and turns on a VPN before checking email. Who can still view the traveler's network traffic?",
       options: [
         "The hotel's network operator",
-        "Other guests on the same Wi-Fi network",
         "The VPN provider",
+        "Other guests on the same Wi-Fi network",
         "No one at all"
       ],
-      answer: 2,
+      answer: 1,
       explain: [
         "LO 1.3.C — A VPN encrypts all traffic between your device and the VPN",
         "operator's system, so the hotel and other guests can't read it. But",
@@ -1023,11 +1036,11 @@ const PROLOGUE = {
       question: "A parent gets a phone call in their teenager's exact voice: \"I'm in trouble. Send money now, and don't tell anyone.\" Which action would BEST verify who is calling?",
       options: [
         "Ask the caller what the weather is like where they are",
-        "Ask for the secret phrase the family agreed on in advance",
         "Trust the call, because the voice matches perfectly",
-        "Listen carefully for background noise"
+        "Listen carefully for background noise",
+        "Ask for the secret phrase the family agreed on in advance"
       ],
-      answer: 1,
+      answer: 3,
       explain: [
         "LO 1.4.A — AI tools can clone a voice from existing recordings, so a",
         "familiar voice proves nothing. LO 1.4.B — a shared secret known only",
@@ -1041,12 +1054,12 @@ const PROLOGUE = {
       when: (s) => s.flags.drillP,
       question: "A caller claiming to be from your bank says, \"We just texted you a six-digit code to confirm your identity. Please read it back to me.\" What could happen if you do?",
       options: [
+        "The adversary could use it to sign in to your account as you",
         "Nothing. The code only works for the bank's own staff",
-        "The adversary could use the one-time code to sign in to your account as you",
         "The code would permanently lock your account",
         "The bank would receive a duplicate copy of the code"
       ],
-      answer: 1,
+      answer: 0,
       explain: [
         "LO 1.1.C — Victims who hand over a one-time password (OTP) or login",
         "code give the adversary exactly what they need to sign in as the",
@@ -1070,7 +1083,7 @@ const PROLOGUE = {
       : f.kestrelReplied ? "replied, and told no one"
       : "ignored";
     return [
-      "PROLOGUE — FIRST SHIFT · COMPLETE",
+      "PROLOGUE — AWAKE · COMPLETE",
       "",
       "You practiced AP Unit 1: social engineering and phishing (1.1),",
       "signs of a password attack and stronger authentication (1.2), public",
@@ -1079,7 +1092,7 @@ const PROLOGUE = {
       "",
       "YOUR CHOICES",
       "  Wi-Fi:    " + wifi,
-      "  ARGUS:    " + (f.piiToAi ? "gave it your personal data" : "kept your personal data out of the chat"),
+      "  ARGO:     " + (f.piiToAi ? "gave it your personal data" : "kept your personal data out of the chat"),
       "  Lunch:    " + lunch,
       "  Kestrel:  " + kestrel,
       "",

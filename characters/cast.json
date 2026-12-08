@@ -158,16 +158,9 @@
       ],
       "expressions": {
         "grin": [],
-        "worried": [
-          {
-            "name": "Eyes 5",
-            "color": "Eyes Brown"
-          },
-          {
-            "name": "Lips 2"
-          }
-        ]
+        "worried": []
       },
+      "handDrawn": ["worried"],
       "tag": "DANA CHEN"
     },
     {

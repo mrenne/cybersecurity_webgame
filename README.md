@@ -16,7 +16,7 @@ structure, and AP coverage map.
 
 ## Project status
 
-The game is **in development**. The **Prologue, "First Shift" (Unit 1), is
+The game is **in development**. The **Prologue, "Awake" (Unit 1), is
 playable** now. Acts I–IV and the finale are next.
 
 After the Prologue, four training simulations from the original prototype
@@ -24,7 +24,7 @@ are unlocked. They'll be reused as puzzles inside the later acts.
 
 | Content | Unit | Skills practiced | Status |
 |---|---|---|---|
-| **Prologue — First Shift** | 1 | Evil twin Wi-Fi, VPNs, phishing indicators and tactics, AI-written phishing, shared secrets vs. voice clones, signs of a password attack, strong passwords, MFA, verifying AI findings | Playable |
+| **Prologue — Awake** | 1 | Evil twin Wi-Fi, VPNs, phishing indicators and tactics, AI-written phishing, shared secrets vs. voice clones, signs of a password attack, strong passwords, MFA, verifying AI findings | Playable |
 | Intel Briefing Alpha | 2 | Adversary types, security controls, defense in depth | Training sim (future Act I drill) |
 | Intel Briefing Bravo | 3 | Firewall ACL rule order, NIDS vs. NIPS | Training sim (future Act II drill) |
 | Operation Locked Door | 4 | Auth-log forensics, password attacks, firewall blocking, lockout policies, password hashing | Training sim (future Act III) |
