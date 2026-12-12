@@ -313,7 +313,9 @@ const PROLOGUE = {
             ">> WELCOME TO GRINDHOUSE! Sign in with your WORK account to continue.   Employer: [______]   Username: [______]   Password: [______]",
             "",
             "You stop. A coffee shop has no reason to know where you work, let alone your password.",
-            "You disconnect and join the café's real network with the password on your receipt. But for ninety seconds, your laptop announced its name to whoever was running that access point."
+            "You disconnect and join the café's real network with the password on your receipt. But for ninety seconds, your laptop announced its name to whoever was running that access point.",
+            "",
+            ">> NCDF PORTAL · ORDERS: Report to Director Vale, 4th floor, 0800. Do not be late."
           ],
           note: "Someone out there now knows your laptop's name."
         },
@@ -322,7 +324,9 @@ const PROLOGUE = {
           flags: { cafeWifi: true },
           response: [
             "You type the password from your receipt and connect. The NCDF portal loads over HTTPS, padlock in place.",
-            "Everyone in the café shares this network with you, but the portal's encryption keeps what you send private."
+            "Everyone in the café shares this network with you, but the portal's encryption keeps what you send private.",
+            "",
+            ">> NCDF PORTAL · ORDERS: Report to Director Vale, 4th floor, 0800. Do not be late."
           ]
         },
         {
@@ -331,7 +335,9 @@ const PROLOGUE = {
           flags: { vpn: true },
           response: [
             "You switch on your phone's hotspot and start the NCDF VPN client. A small shield icon appears. Every packet now travels encrypted to NCDF's servers before it goes anywhere else.",
-            "It's slower. It's also yours."
+            "It's slower. It's also yours.",
+            "",
+            ">> NCDF PORTAL · ORDERS: Report to Director Vale, 4th floor, 0800. Do not be late."
           ]
         }
       ]
@@ -443,7 +449,7 @@ const PROLOGUE = {
           text: "\"Understood.\"",
           effects: { vale: 1 },
           response: [
-            "@vale:neutral She holds your eyes a moment longer, then nods once. \"Good. Dana Chen will get you set up.\""
+            "@vale:neutral She holds your eyes a moment longer, then nods once. \"Good.\""
           ],
           note: "Director Vale noticed."
         }
@@ -458,7 +464,7 @@ const PROLOGUE = {
       accepted: "The gulls are flying inland.",
       retry: "Vale's expression doesn't change. \"Again.\" (Scroll up if you need to.)",
       explain: [
-        "Vale: \"Good. Now forget you ever saw it written anywhere.\"",
+        "Vale: \"Good. Now it lives in two heads. Dana Chen will get you set up.\"",
         "",
         "LO 1.4.B — A secret word or phrase known only to two people can verify",
         "identity in high-stakes situations, even against an AI voice clone.",
@@ -641,7 +647,8 @@ const PROLOGUE = {
           flags: { piiToAi: true },
           response: [
             "You paste in everything. ARGO fills out all fourteen forms in eleven seconds.",
-            "@dana:worried Dana hangs up, glances at your screen, and winces. \"Oh no. Don't put personal stuff in ARGO. It keeps conversations to retrain itself. Anything you type in there, someone could get back out someday with the right prompt.\" She sighs. \"I'll file a ticket to purge it.\""
+            "@dana:worried Dana hangs up, glances at your screen, and winces. \"Oh no. Don't put personal stuff in ARGO. It keeps conversations to retrain itself. Anything you type in there, someone could get back out someday with the right prompt.\" She sighs. \"I'll file a ticket to purge it.\"",
+            "@dana:worried Then she frowns at the chat window. \"Huh. Since when does ARGO do HR forms?\""
           ],
           note: "Your Integrity has been questioned."
         },
@@ -649,7 +656,8 @@ const PROLOGUE = {
           text: "Close the chat and fill out the forms yourself in the HR portal.",
           effects: { integrity: 1 },
           response: [
-            "@dana:grin It takes forty minutes and another coffee. When Dana gets off the phone, she sees what you're doing and nods. \"Good instinct. ARGO feeds conversations back into its training. You don't want your Social Security number living inside an AI model.\""
+            "@dana:grin It takes forty minutes and another coffee. When Dana gets off the phone, she sees what you're doing and nods. \"Good instinct. ARGO feeds conversations back into its training. You don't want your Social Security number living inside an AI model.\"",
+            "@dana:worried Then she frowns at the chat window. \"Huh. Since when does ARGO do HR forms?\""
           ]
         },
         {
@@ -657,7 +665,8 @@ const PROLOGUE = {
           effects: { integrity: 1 },
           response: [
             "ARGO gives you a tidy checklist. You type the actual numbers yourself, into the HR portal.",
-            "@dana:grin Dana, off the phone, approves. \"That's how you use it. Let it help with the work, and keep your personal data out of the chat. It feeds conversations back into its training.\""
+            "@dana:grin Dana, off the phone, approves. \"That's how you use it. Let it help with the work, and keep your personal data out of the chat. It feeds conversations back into its training.\"",
+            "@dana:worried Then she frowns at the chat window. \"Huh. Since when does ARGO do HR forms?\""
           ]
         }
       ]
@@ -728,7 +737,7 @@ const PROLOGUE = {
       enter: function (state) { state.env.argo = argoAlerts(accountName(state)); },
       text: [
         "You've been back at your desk for half an hour when Dana's chair rolls up again. She isn't smiling this time.",
-        "@dana:worried \"So. ARGO just pinged me about you. Not about something you did. About something that happened to you.\" She points at your terminal. \"Check your alerts. Then check its work. Always check its work.\""
+        "@dana:worried \"So. ARGO flagged something about you last night. It's been sitting in my review queue since this morning, under thirty-four other things. Not something you did. Something that happened to you.\" She points at your terminal. \"Check your alerts. Then check its work. Always check its work.\""
       ]
     },
     {
@@ -953,7 +962,7 @@ const PROLOGUE = {
           response: [
             "You close the laptop and lie awake listening to the rain.",
             "",
-            "In the morning, when you open it again, there's one new line on the screen.",
+            "A little after midnight, the closed laptop chimes. When you open it, there's one new line.",
             ">> kestrel: i'll be in touch."
           ]
         }
