@@ -25,7 +25,7 @@ const WIFI_NETWORKS = [
 // The overnight password attack on the player's portal account.
 // ARGO's summary and the raw log are built from the same data so
 // they always agree.
-const ATTACK_IP = "185.220.101.7";
+const ATTACK_IP = "203.0.113.47";   // documentation range (RFC 5737), never a real host
 const ATTACK_GAPS = [3, 2, 3, 3, 2, 3, 2, 3, 3, 2, 3, 3, 2, 3, 2, 3, 3, 2, 3, 3, 2, 3, 3];
 
 function clock(sec) {
@@ -40,7 +40,7 @@ function attackTimes() {
   return out;
 }
 
-function signinLog(u) {
+function signinLog(u, flags) {
   const times = attackTimes();
   const last = times[times.length - 1];
   const L = [
@@ -55,7 +55,9 @@ function signinLog(u) {
   L.push("Mon 03:31:47 FAILED  user=mokafor src=" + ATTACK_IP + " device=\"unknown (python-requests/2.31)\"");
   L.push("Mon 06:40:17 SUCCESS user=treyes src=10.20.30.12 device=\"NCDF-ADM02 (managed)\"");
   L.push("Mon 07:01:52 SUCCESS user=dchen src=10.20.30.40 device=\"NCDF-WS09 (managed)\"");
-  L.push("Mon 07:21:36 SUCCESS user=" + u + " src=198.51.100.24 device=\"" + u.toUpperCase() + "-LAPTOP (registered)\"");
+  // the morning sign-in comes from wherever the player got online
+  const laptopSrc = flags && flags.vpn ? "10.20.250.17" : "198.51.100.24";
+  L.push("Mon 07:21:36 SUCCESS user=" + u + " src=" + laptopSrc + " device=\"" + u.toUpperCase() + "-LAPTOP (registered)\"");
   L.push("Mon 08:22:05 SUCCESS user=" + u + " src=10.20.30.88 device=\"NCDF-WS14 (managed)\"");
   return L;
 }
@@ -112,7 +114,7 @@ function laptopFs(u) {
   });
 }
 
-function workstationFs(u) {
+function workstationFs(u, flags) {
   return D({
     "home": D({
       [u]: D({
@@ -128,7 +130,7 @@ function workstationFs(u) {
     "var": D({
       "log": D({
         "portal": D({
-          "signin.log": F(signinLog(u), 0o640, "root", "soc", "Mon 08:22")
+          "signin.log": F(signinLog(u, flags), 0o640, "root", "soc", "Mon 08:22")
         }, "root", "soc")
       })
     })
@@ -207,7 +209,7 @@ function goToOffice(state) {
   const u = accountName(state);
   state.host = "ncdf-ws14";
   state.cwd = "/home/" + u;
-  state.fs = workstationFs(u);
+  state.fs = workstationFs(u, state.flags);
   state.mail = JSON.parse(JSON.stringify(PROLOGUE_MAIL));
   state.env.wifi = null;
   state.env.portal = true;
@@ -755,10 +757,10 @@ const PROLOGUE = {
       objective: "Identify the attacker's IP address",
       label: "DANA CHEN",
       prompt: "\"Okay, detective. Which IP address did the attack on your account come from?\"",
-      validate: (t) => /185\.220\.101\.7(?!\d)/.test(t),
+      validate: (t) => new RegExp(ATTACK_IP.replace(/\./g, "\\.") + "(?!\\d)").test(t),
       accepted: ATTACK_IP,
       explain: [
-        "Every FAILED line for your account comes from 185.220.101.7, and the",
+        "Every FAILED line for your account comes from " + ATTACK_IP + ", and the",
         "same address went on to try jpark and mokafor, two other new Fellows.",
         "Your real sign-ins came from NCDF workstations (10.20.30.x) and your",
         "registered laptop."
@@ -959,11 +961,12 @@ const PROLOGUE = {
     },
     {
       id: "p-end", icon: "WeatherThunderstorm", type: "scene", reveal: ["plant"],
+      enter: function (state) { state.map.storm = 5; },   // past midnight: Tuesday
       label: "PORT CALDER · 00:30",
       text: [
         "Across the bay, the Port Calder Water Treatment Plant hums through the night on controllers older than you are.",
         "",
-        "Hurricane Imelda: six days out."
+        "Hurricane Imelda: five days out."
       ]
     },
 

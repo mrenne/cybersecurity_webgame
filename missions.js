@@ -110,13 +110,17 @@ const MANUAL = {
     title: "SECURITY CONTROLS & DEFENSE IN DEPTH",
     unit: 2,
     body: [
-      "Security controls mitigate risk. Know the control FUNCTIONS:",
+      "Security controls mitigate risk. The AP course classifies them by",
+      "FUNCTION in three ways (EK 2.1.F.3):",
       "",
-      "  DETERRENT  - discourages attackers (warning signs, visible cameras)",
-      "  PREVENTIVE - stops an attack from succeeding (locks, firewalls, MFA)",
-      "  DETECTIVE  - identifies attacks in progress or after the fact",
-      "               (log monitoring, IDS, motion sensors)",
-      "  CORRECTIVE - restores systems after an incident (backups, patches)",
+      "  PREVENTATIVE - stops an adversary from attacking (locks, encryption)",
+      "  DETECTIVE    - identifies attacks when they occur",
+      "                 (IDS, cameras, SIEM systems)",
+      "  CORRECTIVE   - fixes problems and restores normal operation",
+      "                 (patching, repairing a broken card reader, IPS)",
+      "",
+      "Controls are also grouped by CATEGORY: physical, technical, and",
+      "managerial (policies, access reviews, incident response plans).",
       "",
       "DEFENSE IN DEPTH layers multiple controls so that if one control",
       "fails, other layers still protect the asset. (LO 2.1.G)"
@@ -348,15 +352,17 @@ const MISSIONS = [
       {
         id: "b1s2", type: "mcq", xp: 20,
         objective: "Identify a control's function",
-        question: "A data center posts large signs reading \"PREMISES UNDER 24-HOUR SURVEILLANCE — TRESPASSERS WILL BE PROSECUTED\" but has no actual cameras installed. Which control function do the signs serve?",
-        options: ["Deterrent", "Preventive", "Detective", "Corrective"],
-        answer: 0,
+        question: "An intruder damages the card reader on a server room door, so the door no longer locks. A technician repairs the reader the next morning. How is the repair classified by function?",
+        options: ["Preventative", "Detective", "Corrective", "Managerial"],
+        answer: 2,
         explain: [
-          "LO 2.1.F — The signs discourage attackers from trying (deterrent) but",
-          "cannot physically stop anyone (preventive), notice an intrusion",
-          "(detective), or recover from one (corrective). See `man controls`."
+          "LO 2.1.F — Corrective controls fix problems and restore systems to",
+          "normal operation; the course lists repairing a broken card reader as",
+          "an example. The working lock is preventative, but the repair itself",
+          "is corrective. Managerial is a category, not a function.",
+          "See `man controls`."
         ],
-        hints: ["The signs can't stop or detect anything — they only change the attacker's decision."]
+        hints: ["The repair happens after the damage. What is it doing: stopping, spotting, or fixing?"]
       },
       {
         id: "b1s3", type: "mcq", xp: 20,
@@ -527,7 +533,7 @@ const MISSIONS = [
         explain: [
           "LO 4.2.D — Lockout policies cap the number of guesses an online attacker",
           "gets, breaking the attack. Disk encryption protects data at rest, a",
-          "banner is a deterrent, and stronger hashing helps against OFFLINE",
+          "banner only warns, and stronger hashing helps against OFFLINE",
           "attacks — none of them stop live guessing."
         ],
         hints: ["The attack was guess-after-guess against a live portal. What cuts off the guesses?"]
