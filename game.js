@@ -535,6 +535,7 @@
     art.innerHTML = mapSvg(false);
     const p = PLACE_INFO[state.map.here];
     document.getElementById("sb-here").textContent = p ? p.name : "—";
+    document.documentElement.dataset.place = state.missionActive && state.map.here ? state.map.here : "";
     const storm = stormText();
     document.getElementById("sb-storm-row").hidden = !storm;
     if (storm) document.getElementById("sb-storm").textContent = storm;
@@ -1250,13 +1251,99 @@
     state.hintIdx = 0;
     if (state.stepIdx >= m.steps.length) return finishMission();
     const step = m.steps[state.stepIdx];
+    step._traveled = false;
+    const fromPlace = state.map.here, fromHost = state.host;
     if (step.enter) step.enter(state);
     mapStep(step);
     state.checkpoint = state.stepIdx;
     save();
-    presentStep(step);
+    const go = () => { presentStep(step); refreshPrompt(); updateSidebar(); };
+    // moving to a new place plays the travel card; a new machine logs in
+    if (isChapter(m) && step.place && fromPlace && fromPlace !== step.place && PLACE_INFO[fromPlace] && PLACE_INFO[step.place]) {
+      updateSidebar();
+      travel(fromPlace, step, fromHost, go);
+      return;
+    }
+    if (fromHost && state.host !== fromHost) plain("logging in to " + state.host + " ........ OK", "ok login-line");
+    go();
+  }
+
+  // ---------------- travel between places ----------------
+  // connection closes, a location card fades in while the map traces the route,
+  // the new machine logs in, then the scene starts. Enter skips it.
+  let travelCount = 0;   // keeps each card's road ids unique
+  function travel(fromId, step, fromHost, done) {
+    const a = PLACE_INFO[fromId], b = PLACE_INFO[step.place];
+    step._traveled = true;
+    hideStage();
+    state.mode = "busy";
     refreshPrompt();
-    updateSidebar();
+    plain("connection to " + fromHost + " closed", "dim2");
+    const time = (/(\d\d:\d\d)\s*$/.exec(step.label || "") || [])[1];
+    const day = cur().day;
+    const card = makeBlock("travel");
+    let svg = "";
+    if (GEO) {
+      // the real map, zoomed to the trip, with no "you are here" pulse
+      const here = state.map.here;
+      state.map.here = null;
+      svg = mapSvg(true);
+      state.map.here = here;
+      // wide enough for the place names beside the dots
+      const w = Math.max(100, Math.abs(a.x - b.x) + 76), h = w / 1.5;
+      const cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
+      travelCount++;
+      svg = svg.replace(/road-(\d+)/g, "trip" + travelCount + "-$1").replace(/viewBox="[^"]*"/, 'viewBox="' + [cx - w / 2, cy - h / 2, w, h].map(n => n.toFixed(1)).join(" ") + '"')
+        .replace('class="map-svg full"', 'class="map-svg full zoomed"')
+        .replace("</svg>", '<path class="t-route" d="M' + a.x + " " + a.y + "L" + b.x + " " + a.y + "L" + b.x + " " + b.y +
+          '"/><circle class="t-dot" r="1.7" cx="' + a.x + '" cy="' + a.y + '"/></svg>');
+    }
+    card.innerHTML = (svg ? '<div class="t-map" aria-hidden="true">' + svg + "</div>" : "") +
+      '<div class="t-text"><div class="t-when">' + esc([day, time].filter(Boolean).join(" · ").toUpperCase()) + "</div>" +
+      '<div class="t-where">' + esc(b.name.toUpperCase()) + "</div>" +
+      '<div class="t-addr">' + esc(b.where.toUpperCase()) + "</div></div>";
+    scrollDown();
+    const route = card.querySelector(".t-route"), dot = card.querySelector(".t-dot");
+    const len = route ? route.getTotalLength() : 0;
+    if (route) { route.style.strokeDasharray = len; route.style.strokeDashoffset = len; }
+    const timers = [];
+    let raf = 0, ended = false;
+    function draw(u) {
+      if (!route) return;
+      const e = u < .5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+      route.style.strokeDashoffset = len * (1 - e);
+      const pt = route.getPointAtLength(len * e);
+      dot.setAttribute("cx", pt.x); dot.setAttribute("cy", pt.y);
+    }
+    function arrive() {
+      if (state.host !== fromHost) plain("logging in to " + state.host + " ........ OK", "ok login-line");
+    }
+    function finish() {
+      if (ended) return;
+      ended = true;
+      timers.forEach(clearTimeout);
+      cancelAnimationFrame(raf);
+      card.classList.add("shown");
+      draw(1);
+      if (!card._arrived) arrive();
+      state.typing = null;
+      state.mode = "shell";
+      done();
+    }
+    // Enter while busy sets skip on state.typing
+    state.typing = { set skip(v) { if (v) finish(); }, get skip() { return ended; } };
+    if (settings.typing === "instant" || matchMedia("(prefers-reduced-motion: reduce)").matches) return finish();
+    timers.push(setTimeout(() => {
+      card.classList.add("shown");
+      const t0 = performance.now();
+      (function f(t) {
+        const u = Math.min(1, (t - t0) / 1200);
+        draw(u);
+        if (u < 1 && !ended) raf = requestAnimationFrame(f);
+      })(t0);
+    }, 300));
+    timers.push(setTimeout(() => { card._arrived = true; arrive(); }, 1700));
+    timers.push(setTimeout(finish, 2200));
   }
 
   function upcoming() {
@@ -1297,11 +1384,11 @@
       return;
     }
     if (hasPortraits(step.cast)) {
-      playLines(text, { cast: step.cast, label: step.label, icon: step.icon, cls: step.style, place: step.place }, nextStep);
+      playLines(text, { cast: step.cast, label: step._traveled ? null : step.label, icon: step.icon, cls: step.style, place: step._traveled ? null : step.place }, nextStep);
       return;
     }
-    const wrap = prose(text, step.label, step.style, step.icon);
-    if (step.place) mapTag(wrap);
+    const wrap = prose(text, step._traveled ? null : step.label, step.style, step.icon);
+    if (step.place && !step._traveled) mapTag(wrap);
     waitContinue(nextStep);
   }
 
@@ -1645,7 +1732,7 @@
     // the bar fills toward the next rank
     const r = rankIdx(), from = RANKS[r][1], next = RANKS[r + 1];
     document.getElementById("sb-xpbar").style.width = (next ? Math.round((state.xp - from) / (next[1] - from) * 100) : 100) + "%";
-    document.getElementById("sb-next").textContent = next ? next[0][0] + next[0].slice(1).toLowerCase() + ", " + next[1] + " XP" : "Top rank";
+    document.getElementById("sb-next").textContent = next ? next[0].toLowerCase().replace(/\b\w/g, c => c.toUpperCase()) + ", " + next[1] + " XP" : "Top rank";
 
     // standing
     const st = state.story, f = state.flags;

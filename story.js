@@ -240,6 +240,7 @@ const PROLOGUE = {
   unit: 1,
   tagline: "Unit 1 · Introduction to Security",
   storm: 6,                 // Hurricane Imelda: days until landfall
+  day: "Monday",            // shown on the travel card
   briefing: [
     "Port Calder. Monday. Your first day in the NCDF Fellows Program.",
     "Hurricane Imelda is six days out.",

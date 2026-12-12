@@ -626,3 +626,28 @@ aside {
 .map-svg.zoomed .m-grid { stroke-width: .15; }
 .m-label, .m-roadname { paint-order: stroke; stroke: #434343; stroke-width: .8px; stroke-linejoin: round; }
 .m-label.water { stroke: #262626; }
+
+/* ---------- travel between places ---------- */
+.block.travel {
+  display: flex; align-items: center; justify-content: center; gap: 26px;
+  background: transparent; box-shadow: none; max-width: none;
+  margin: 14px 0; padding: 6px 0;
+  opacity: 0; transition: opacity .45s ease;
+}
+.block.travel.shown { opacity: 1; }
+.t-map { width: 240px; flex: none; border-radius: 10px; overflow: hidden; box-shadow: 0 0 0 2px var(--ring); }
+.t-route { fill: none; stroke: var(--warn); stroke-width: .9; stroke-linecap: round; stroke-linejoin: round; }
+.t-dot { fill: var(--warn); stroke: #262626; stroke-width: .4; }
+.t-when { font-size: 11px; letter-spacing: 3px; color: var(--text-3); font-weight: 600; }
+.t-where { font-size: 24px; letter-spacing: 5px; color: var(--text); font-weight: 700; margin: 6px 0 4px; }
+.t-addr { font-size: 12px; letter-spacing: 2px; color: var(--text-3); }
+@media (max-width: 640px) {
+  .block.travel { flex-direction: column; gap: 12px; text-align: center; }
+  .t-map { width: 200px; }
+  .t-where { font-size: 19px; letter-spacing: 3px; }
+}
+/* a light tint for each place */
+#terminal-wrap { transition: background-color .8s ease; }
+html[data-place="cafe"] #terminal-wrap { background-color: #2f2a25; }
+html[data-place="home"] #terminal-wrap { background-color: #232733; }
+html.contrast #terminal-wrap { background-color: var(--panel-deep); }
